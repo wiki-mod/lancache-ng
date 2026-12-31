@@ -1594,7 +1594,7 @@ stack_bind_rows() (
     shift 2
     work_path tmp -d
     stack="${tmp}/${PROD_STACK_REL}"
-    mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
+    make_dir "${stack}"
     settings=$(stack_settings_dir "${dir}") || exit $?
     for file in "${dir}/docker-compose.yml" "${COMPOSE_OVERRIDE_FILES[@]/#/"${settings}/"}"; do
         [[ ! -f "${file}" ]] || ln -s -- "${file}" "${stack}/" \
@@ -2309,8 +2309,7 @@ install_docker_apt_repo() {
     chmod a+r "${key_file}" || die "Failed to make Docker's apt signing key readable (exit $?)."
     dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
     write_file_atomically "${repo_file}" 0644 \
-        <<< "deb [arch=${dpkg_arch} signed-by=${key_file}] ${DOCKER_REPO_URL}/${os_id} ${codename} stable" \
-        || die "Failed to write ${repo_file} (exit $?)."
+        <<< "deb [arch=${dpkg_arch} signed-by=${key_file}] ${DOCKER_REPO_URL}/${os_id} ${codename} stable" || exit $?
     apt_index_refresh "Docker's repository was just added."
 }
 
@@ -2655,7 +2654,7 @@ ensure_docker_userland_proxy() {
         return 0
     }
     local had_file=0
-    mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
+    make_dir "${file%/*}"
     if [[ -f "${file}" ]]; then
         had_file=1
         copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
@@ -2665,7 +2664,7 @@ ensure_docker_userland_proxy() {
         new=$(jq -n --argjson v "${want}" '{"userland-proxy": $v}') \
             || die "Cannot write ${file} (exit $?)."
     fi
-    write_file_atomically "${file}" 0644 <<< "${new}" || die "Cannot replace ${file} (exit $?)."
+    write_file_atomically "${file}" 0644 <<< "${new}" || exit $?
     # What: a failed restart puts the old file back
     # Why: the setting and the running Docker must agree
     # From: Issue #1683
@@ -3883,7 +3882,7 @@ migrate_legacy_ca() {
     [[ -f "${src}/ca.crt" ]] || return 0
     dest=$(prod_state_dir_for_key CA_DIR "${env_file}") || exit $?
     ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
-    mkdir -p "${dest}" || die "Failed to create the CA state dir ${dest} (exit $?)."
+    make_dir "${dest}"
     # What: compares every file first, then copies
     # Why: a new cert beside another key breaks HTTPS
     # From: Issue #1683 | PR #2044
@@ -4112,7 +4111,7 @@ write_lancache_openrc_services() {
     printf -v stack_dir '%q' "${stack_dir}"
     local compose="${setup_sh} compose ${stack_dir}"
     init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
-    write_file_atomically "${init_file}" 0755 <<EOF || die "Failed to write ${init_file}."
+    write_file_atomically "${init_file}" 0755 <<EOF || exit $?
 #!/sbin/openrc-run
 description="LanCache-NG"
 
@@ -4145,7 +4144,7 @@ EOF
     for job in "converge ${CONVERGE_TIMER_UNIT}" "auto-update ${AUTO_UPDATE_TIMER_UNIT}"; do
         init_file=$(openrc_init_file "${job#* }") || exit $?
         name="${init_file##*/}" job="${job%% *}"
-        write_file_atomically "${init_file}" 0755 <<EOF || die "Failed to write ${init_file}."
+        write_file_atomically "${init_file}" 0755 <<EOF || exit $?
 #!/sbin/openrc-run
 description="LanCache-NG ${job} loop"
 supervisor=supervise-daemon
@@ -4184,7 +4183,7 @@ write_lancache_systemd_units() {
     setup_sh=$(systemd_word "${setup_sh}" 1) || exit $?
     stack_dir=$(systemd_word "${stack_dir}") || exit $?
     local compose="${setup_sh} compose ${stack_dir}"
-    write_file_atomically "${unit_dir}/${STACK_UNIT}" 0644 <<EOF || die "Failed to write ${STACK_UNIT}."
+    write_file_atomically "${unit_dir}/${STACK_UNIT}" 0644 <<EOF || exit $?
 [Unit]
 Description=LanCache-NG
 After=${docker_unit}
@@ -4205,7 +4204,7 @@ EOF
     # What: one convergence run per start
     # Why: systemd never starts a oneshot that still runs
     # From: Issue #819
-    write_file_atomically "${unit_dir}/${CONVERGE_SERVICE_UNIT}" 0644 <<EOF || die "Failed to write ${CONVERGE_SERVICE_UNIT}."
+    write_file_atomically "${unit_dir}/${CONVERGE_SERVICE_UNIT}" 0644 <<EOF || exit $?
 [Unit]
 Description=LanCache-NG Convergence Check
 After=${docker_unit}
@@ -4215,7 +4214,7 @@ Type=oneshot
 WorkingDirectory=${work_dir}
 ExecStart=${setup_sh} converge-tick ${stack_dir}
 EOF
-    write_file_atomically "${unit_dir}/${CONVERGE_TIMER_UNIT}" 0644 <<EOF || die "Failed to write ${CONVERGE_TIMER_UNIT}."
+    write_file_atomically "${unit_dir}/${CONVERGE_TIMER_UNIT}" 0644 <<EOF || exit $?
 [Unit]
 Description=LanCache-NG Convergence Timer
 
@@ -4230,7 +4229,7 @@ EOF
     # What: daily host-side update runs the on-disk setup.sh
     # Why: no container gets Docker socket write access
     # From: Issue #819
-    write_file_atomically "${unit_dir}/${AUTO_UPDATE_SERVICE_UNIT}" 0644 <<EOF || die "Failed to write ${AUTO_UPDATE_SERVICE_UNIT}."
+    write_file_atomically "${unit_dir}/${AUTO_UPDATE_SERVICE_UNIT}" 0644 <<EOF || exit $?
 [Unit]
 Description=LanCache-NG Scheduled Automatic Update
 After=${docker_unit}
@@ -4244,7 +4243,7 @@ EOF
     # What: calendar with a spread; missed runs caught up
     # Why: installs must not all hit GHCR at the same minute
     # From: Issue #819
-    write_file_atomically "${unit_dir}/${AUTO_UPDATE_TIMER_UNIT}" 0644 <<EOF || die "Failed to write ${AUTO_UPDATE_TIMER_UNIT}."
+    write_file_atomically "${unit_dir}/${AUTO_UPDATE_TIMER_UNIT}" 0644 <<EOF || exit $?
 [Unit]
 Description=LanCache-NG Scheduled Automatic Update Timer
 
@@ -4488,12 +4487,11 @@ psl_backup() {
     name=$(prod_env_default NGINX_PSL_FILE) || exit $?
     keep=$(prod_env_default NGINX_PSL_BACKUP_KEEP) || exit $?
     dir=$(psl_backup_dir) || exit $?
-    mkdir -p "${dir}" || die "Failed to create the PSL backup dir ${dir} (exit $?)."
+    make_dir "${dir}"
     sum=$(sha256sum "${file}") || die "Failed to hash ${file} (exit $?)."
     gz="${dir}/${name%.*}-${sum%% *}.${name##*.}.gz"
     if [[ ! -s "${gz}" ]]; then
-        write_file_atomically "${gz}" 0644 -- gzip -c "${file}" \
-            || die "Failed to back up ${file} to ${gz} (exit $?)."
+        write_file_atomically "${gz}" 0644 -- gzip -c "${file}" || exit $?
     fi
     touch "${gz}" || die "Failed to mark ${gz} as newest backup (exit $?)."
     list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
@@ -4516,7 +4514,7 @@ psl_restore_backup() {
         [[ -n "${f}" ]] || continue
         gzip -dc "${f}" > "${tmp}" || continue
         psl_file_is_valid "${tmp}" || continue
-        write_file_atomically "${dest}" 0644 < "${tmp}" || die "Failed to restore ${f} to ${dest} (exit $?)."
+        write_file_atomically "${dest}" 0644 < "${tmp}" || exit $?
         print_warn "Public Suffix List restored from backup ${f}"
         return 0
     done <<< "${list}"
@@ -4551,8 +4549,7 @@ ensure_public_suffix_list() {
         if psl_file_is_valid "${dest}"; then
             psl_backup "${dest}"
         fi
-        write_file_atomically "${dest}" 0644 < "${tmp}" \
-            || die "Failed to put the Public Suffix List in ${dest} (exit $?)."
+        write_file_atomically "${dest}" 0644 < "${tmp}" || exit $?
         print_ok "Public Suffix List updated from ${url}"
         return 0
     fi
@@ -4905,6 +4902,13 @@ adopt_config_prod_edits() {
             || die "Failed to restore ${rel} after moving its edits to ${local_env##*/}."
         print_ok "Moved local edits of ${rel} into ${local_env##*/}"
     done
+}
+
+# What: creates dir $1 with its parents
+# Why: one text for the one failure
+# From: Issue #1683 | PR #2044
+make_dir() {
+    mkdir -p -- "$1" || die "Failed to create $1 (exit $?)."
 }
 
 # What: writes stdin via a same-dir temp file and a rename
@@ -6938,11 +6942,11 @@ copy_with_attributes() {
     fi
     local src="$1" dst="$2" parent
     if [[ -d "${src}" ]]; then
-        mkdir -p "${dst}" || die "Failed to create ${dst} (exit $?)."
+        make_dir "${dst}"
         rsync -aH --numeric-ids "${src}/" "${dst}/"
     else
         parent=$(dirname "${dst}") || exit $?
-        mkdir -p "${parent}" || die "Failed to create ${parent} (exit $?)."
+        make_dir "${parent}"
         rsync -aH --numeric-ids "${src}" "${dst}"
     fi
 }
@@ -6953,7 +6957,7 @@ copy_with_attributes() {
 backup_compose_volumes() {
     local install_dir="$1" volume_root="$2" mode="$3" volume env_file cache_volume volumes dir
     compose_stack_available "${install_dir}" "Archiving the Docker volumes" || return 0
-    mkdir -p "${volume_root}" || die "Failed to create ${volume_root} (exit $?)."
+    make_dir "${volume_root}"
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     # What: a secondary has no cache volume to leave out
     # Why: its role profile renders neither proxy nor cache
@@ -7248,10 +7252,10 @@ cmd_backup() (
     # Why: zstd -T0 uses all cores; gzip uses only one
     # From: Issue #1683
     archive=$(archive_path "${backup_root}/${BACKUP_NAME}-${mode}-${stamp}") || exit $?
-    mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
+    make_dir "${backup_root}"
     umask 077 || exit $?
     on_exit backup_cleanup
-    mkdir -p "${unpacked}/rootfs" || die "Failed to create ${unpacked}/rootfs (exit $?)."
+    make_dir "${unpacked}/rootfs"
 
     print_step "Creating ${mode} backup"
     manifest=$(backup_manifest "${install_dir}" "${mode}") \
@@ -7385,7 +7389,7 @@ check_unpacked_backup() {
     # What: the migration runs on a copy of the settings
     # Why: its checks are the ones the restore ends with
     # From: Issue #1683 | PR #2017
-    mkdir -p "${rehearsal}" || die "Failed to create ${rehearsal} (exit $?)."
+    make_dir "${rehearsal}"
     for f in "${CHANNEL_STACK_FILES[@]}"; do
         [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" \
             || die "Failed to copy ${f} of the backup (exit $?). ${unchanged}"
@@ -7538,7 +7542,7 @@ cmd_restore() (
     if ! install_dir_is secondary "${install_dir}"; then
         restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
         cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
-        mkdir -p "${cache_dir}" || die "Failed to create ${cache_dir} (exit $?)."
+        make_dir "${cache_dir}"
     fi
     print_ok "Files restored from ${archive}"
 
@@ -8680,7 +8684,7 @@ ensure_channel_checkout() {
     local dir="$1" target="$2" channel="${3:-}"
     if [[ ! -e "${dir}/.git" ]]; then
         [[ ! -e "${dir}" ]] || die "${dir} exists but is no git checkout; move it away, then rerun setup.sh."
-        mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+        make_dir "${dir%/*}"
         clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
     fi
     sync_repo_to_code_ref "${dir}" "${target}" "${channel}"
@@ -8710,7 +8714,7 @@ write_top_setup_sh() {
     local top="${DEFAULT_INSTALL_DIR}/setup.sh" link
     link=$(channel_active_link) || exit $?
     [[ -L "${link}" && ( -L "${top}" || ! -e "${top}" ) ]] || return 0
-    write_file_atomically "${top}" 0755 <<EOF || { print_error "Failed to write ${top} (exit $?)."; return 1; }
+    write_file_atomically "${top}" 0755 <<EOF || return 1
 #!/bin/bash
 exec "${link}/setup.sh" "\$@"
 EOF
@@ -8810,7 +8814,7 @@ copy_local_source() {
             || die "${dir} already holds other code (${have}) than ${SCRIPT_DIR} (${want}). To set up that install again, run ${dir}/setup.sh install. Nothing was changed."
         return 0
     fi
-    mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+    make_dir "${dir%/*}"
     if [[ -e "${SCRIPT_DIR}/.git" ]]; then
         clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
         return 0
@@ -11477,7 +11481,7 @@ cmd_secondary() {
     response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
     [[ -n "${tag_input}" || "${response_tag_kind}" != fixed ]] || tag_input="${response_image_tag}"
     on_exit settings_exit
-    mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
+    make_dir "${settings_dir}"
     begin_settings_change "${secondary_env_file}"
     secondary_env_file="${SETTINGS_NEW}"
     # What: an old dir hands on its .env and .env.local
@@ -11486,8 +11490,7 @@ cmd_secondary() {
     local i
     local -a old_rows_local=()
     if [[ -n "${existing_env_file}" && ! "${found_settings}" -ef "${settings_dir}" ]]; then
-        write_file_atomically "${secondary_env_file}" 0600 < "${existing_env_file}" \
-            || die "Failed to copy ${existing_env_file} (exit $?)."
+        write_file_atomically "${secondary_env_file}" 0600 < "${existing_env_file}" || exit $?
         if ! is_prod_stack_path "${found}" && [[ -f "${existing_env_file}.local" ]]; then
             env_file_lines "${existing_env_file}.local" || die "Cannot read ${existing_env_file}.local: ${_ENV_P_ERROR}."
             for i in "${!_ENV_P_KEY[@]}"; do old_rows_local+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"); done
@@ -12032,7 +12035,7 @@ cmd_install() {
     # Why: the next steps place their defaults below it
     # From: Issue #1683 | PR #1912
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
-        mkdir -p "${answer[LANCACHE_STATE_DIR]}" || die "Failed to create ${answer[LANCACHE_STATE_DIR]} (exit $?)."
+        make_dir "${answer[LANCACHE_STATE_DIR]}"
     fi
 
     # What: cache directory, size and RAM buffer
@@ -12356,28 +12359,27 @@ cmd_install() {
     # What: the answers in one move; the rest comes later
     # Why: what needs the network waits for the last answer
     # From: Issue #1683 | PR #2044
-    with_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env answer \
-        || die "Failed to write ${ENV_FILE} (exit $?)."
+    with_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env answer || exit $?
 
     # What: creates the state directories
     # Why: compose bind mounts need existing directories
     # From: Issue #1683 | PR #1858
     print_step "Creating directories"
-    mkdir -p "${answer[CACHE_DIR]}" || die "Failed to create ${answer[CACHE_DIR]} (exit $?)."
+    make_dir "${answer[CACHE_DIR]}"
     print_ok "Cache:          ${answer[CACHE_DIR]}"
     if [[ -n "${answer[KEA_DATA_DIR]}" ]]; then
-        mkdir -p "${answer[KEA_DATA_DIR]}" || die "Failed to create ${answer[KEA_DATA_DIR]} (exit $?)."
+        make_dir "${answer[KEA_DATA_DIR]}"
         print_ok "Kea data:       ${answer[KEA_DATA_DIR]}"
     fi
     if [[ "${answer[NTP_ENABLED]}" = "1" && -n "${NTP_DATA_DIR}" ]]; then
-        mkdir -p "${NTP_DATA_DIR}" || die "Failed to create ${NTP_DATA_DIR} (exit $?)."
+        make_dir "${NTP_DATA_DIR}"
         print_ok "NTP data:       ${NTP_DATA_DIR}"
     fi
     # What: pre-creates syslog log root as the runtime uid
     # Why: Docker would create it root-owned, unwritable
     # From: Issue #1683 | PR #1912
     syslog_ng_log_dir=$(prod_state_dir_for_key SYSLOG_NG_LOG_DIR "${ENV_FILE}" "${answer[LANCACHE_STATE_DIR]}") || exit $?
-    mkdir -p "${syslog_ng_log_dir}" || die "Failed to create ${syslog_ng_log_dir} (exit $?)."
+    make_dir "${syslog_ng_log_dir}"
     runtime_id=$(lancache_sot_value gid runtime) || exit $?
     if chown_err=$(chown "${runtime_id}:${runtime_id}" "${syslog_ng_log_dir}" 2>&1); then
         print_ok "Syslog-ng log root: ${syslog_ng_log_dir} (owned by uid ${runtime_id})"
