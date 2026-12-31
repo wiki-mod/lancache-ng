@@ -1798,19 +1798,6 @@ dhcp_mode_normalized() {
     printf '%s\n' "${mode}"
 }
 
-# What: a stored DHCP_MODE gets the answer spelling
-# Why: the ui accepts only the SOT words
-# From: Issue #1683 | PR #1980
-migrate_dhcp_mode_for_update() {
-    local env_file="$1" mode normalized
-    mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
-    normalized=$(dhcp_mode_normalized "${mode}") || exit $?
-    if [[ "${normalized}" != "${mode}" ]] && is_valid_dhcp_mode "${normalized}"; then
-        set_env_key DHCP_MODE "${normalized}" "${env_file}" || exit $?
-        print_ok "Migrated legacy DHCP_MODE=${mode} to ${normalized}"
-    fi
-}
-
 # What: the session lifetime in .env $1, checked, or empty
 # Why: a bad value must not yield a never-expiring cookie
 # From: Issue #1683 | PR #1858
@@ -3281,23 +3268,13 @@ env_key_fill() {
     set_env_assignment "${key}" "${value}" "${env_file}"
 }
 
-# What: renamed .env keys: add, move, read, or warn
+# What: renamed .env keys: add, move or warn
 # Why: add keeps a rollback's old compose working
 # From: Issue #1683 | PR #1912
 env_key_or_old_name() {
-    local env_file="$1" mode="$2" pair value
+    local env_file="$1" mode="$2" pair
     for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
         PDNS_DIR:PDNS_STANDARD_DIR; do
-        # What: "read KEY": KEY, else its old name; no write
-        # Why: an old install's .env must stay as it is
-        # From: Issue #1683 | PR #1912
-        if [[ "${mode}" = read ]]; then
-            [[ "${pair%%:*}" = "$3" ]] || continue
-            value=$(get_env_var "$3" "${env_file}") || exit $?
-            [[ -n "${value}" ]] || value=$(get_env_var "${pair#*:}" "${env_file}") || exit $?
-            printf '%s\n' "${value}"
-            return 0
-        fi
         # What: an old name in <env>.local is only reported
         # Why: that file belongs to the operator
         # From: Issue #1683 | PR #2017
@@ -6286,7 +6263,7 @@ migrate_env_for_update() (
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
     local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode https_on
-    local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
+    local cache_dir stored_dhcp_mode dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
     local compose_profiles dhcp_key dhcp_value ui_bind_ip stored_ip_http
     local role role_secondary role_sub state_default in_effect existing_path
     local -A held=()
@@ -6392,13 +6369,13 @@ migrate_env_for_update() (
         exit 0
     fi
     [[ "${mode}" = new ]] || adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
-    # What: drops NATS, Netdata and cachehamster URL keys.
-    # Why: no reader; after the adopt, which copies one in.
+    # What: drops the keys that no container reads any more
+    # Why: after the adopt, which copies one of them in
     # From: Issue #1683 | PR #2020
     env_keys_write "${env_file}" NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
         NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
         NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
-        NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS
+        NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS LOGGING_ENABLED
     # What: config/prod may bring back SSL_ENABLED
     # Why: the adopted old name moves like any other
     # From: Issue #1683 | PR #1912
@@ -6422,28 +6399,18 @@ migrate_env_for_update() (
         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
     env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}" || exit $?
 
-    # What: CACHE_DIR is the canonical cache path
-    # Why: legacy split cache keys must collapse into it
+    # What: the two old cache keys become CACHE_DIR
+    # Why: one cache dir; two paths need a choice by hand
     # From: Issue #1683 | PR #1858
-    cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
     cache_dir=$(get_env_var CACHE_DIR "${env_file}" last only) || exit $?
     legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "${env_file}" last only) || exit $?
     legacy_cache_https=$(get_env_var CACHE_DIR_SSL "${env_file}" last only) || exit $?
-    if [[ -z "${cache_dir}" ]]; then
-        if [[ -n "${legacy_cache_http}" && -n "${legacy_cache_https}" && "${legacy_cache_http}" != "${legacy_cache_https}" ]]; then
-            die "CACHE_DIR_STANDARD and CACHE_DIR_SSL point to different paths in ${env_file}. Set CACHE_DIR to one shared cache directory before rerunning setup.sh update. The update will not keep two cache directories."
-        fi
-
-        cache_dir="${legacy_cache_http:-${legacy_cache_https}}"
+    if [[ -z "${cache_dir}" && -n "${legacy_cache_http}${legacy_cache_https}" ]]; then
+        [[ -z "${legacy_cache_http}" || -z "${legacy_cache_https}" || "${legacy_cache_http}" = "${legacy_cache_https}" ]] \
+            || die "CACHE_DIR_STANDARD and CACHE_DIR_SSL point to different paths in ${env_file}. Set CACHE_DIR to one shared cache directory before rerunning setup.sh update. The update will not keep two cache directories."
+        set_env_key CACHE_DIR "${legacy_cache_http:-${legacy_cache_https}}" "${env_file}" || exit $?
     fi
-    if [[ -z "${cache_dir}" ]]; then
-        legacy_path=$(legacy_state_path cache) || exit $?
-        cache_dir="${cache_default}"
-        [[ "${mode}" = new ]] || cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
-    fi
-    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}" || exit $?
-    remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
-    remove_env_key CACHE_DIR_SSL "${env_file}" || exit $?
+    env_keys_write "${env_file}" CACHE_DIR_STANDARD CACHE_DIR_SSL
 
     # What: PDNS_DIR names a legacy pdns-standard with data
     # Why: moving the key must not move the zone data.
@@ -6462,7 +6429,6 @@ migrate_env_for_update() (
     while IFS= read -r state_key; do
         state_sub=$(prod_state_subdir "${state_key}") \
             || die "Cannot read the default directory of ${state_key} (exit $?)."
-        [[ "${state_key}" != CACHE_DIR ]] || continue
         role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
         state_default="${state_dir}/${state_sub}${role_sub}"
         # What: a set path stays while flat data outranks it
@@ -6528,17 +6494,12 @@ migrate_env_for_update() (
     ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
     stored_ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
     [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${stored_ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
-    migrate_dhcp_mode_for_update "${env_file}" || exit $?
-
-    # What: drops the retired global logging switch
-    # Why: the Admin UI holds one switch per service
-    # From: Issue #1683 | PR #1912
-    remove_env_key LOGGING_ENABLED "${env_file}" || exit $?
 
     compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
     dhcp_enabled=$(bool_word DHCP_ENABLED "${dhcp_enabled}") || exit $?
-    dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+    stored_dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+    dhcp_mode=$(dhcp_mode_normalized "${stored_dhcp_mode}") || exit $?
     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
     # Why: an empty or unknown value must still converge
     # From: Issue #1683 | PR #1912
@@ -6554,6 +6515,9 @@ migrate_env_for_update() (
             dhcp_mode="off"
         fi
     fi
+
+    [[ -z "${stored_dhcp_mode}" || "${stored_dhcp_mode}" = "${dhcp_mode}" ]] \
+        || print_ok "DHCP_MODE=${stored_dhcp_mode} is now ${dhcp_mode} in ${env_file}"
 
     dhcp_mode_default=$(prod_env_default DHCP_MODE) || exit $?
     set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${dhcp_mode_default}" "${env_file}" || exit $?
@@ -6695,12 +6659,11 @@ tool_usable() {
 # From: Issue #1683 | PR #1858
 backup_manifest() {
     local install_dir="$1" mode="$2"
-    local env_file state_dir cache_dir keys key dir sub copy settings legacy_dir
+    local env_file state_dir keys key dir sub copy settings legacy_dir
     local -a files=()
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     state_dir=$(install_state_root "${install_dir}" "${env_file}") || die "Cannot resolve the state root of ${install_dir} (exit $?)."
-    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
 
     # What: lists the operator files, also the absent ones
     # Why: restore then knows which files the stack had
@@ -6716,7 +6679,11 @@ backup_manifest() {
     # From: Issue #1683 | PR #1858
     keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
     while IFS= read -r key; do
-        case "${key}" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; *) ;; esac
+        case "${mode}:${key}" in
+            full:CACHE_DIR) ;;
+            *:CACHE_DIR | *:SYSLOG_NG_LOG_DIR) continue ;;
+            *) ;;
+        esac
         dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") \
             || die "Cannot resolve the directory of ${key} (exit $?)."
         [[ -d "${dir}" ]] && printf '%s\n' "${dir}"
@@ -6724,11 +6691,6 @@ backup_manifest() {
         legacy_dir=$(legacy_state_path "${sub}") || exit $?
         [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
     done <<< "${keys}"
-    if [[ "${mode}" = "full" ]]; then
-        [[ -d "${cache_dir}" ]] && printf '%s\n' "${cache_dir}"
-        legacy_dir=$(legacy_state_path cache) || exit $?
-        [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
-    fi
     # What: success even when the last test is false
     # Why: a false && test would become its return value
     # From: Issue #1683 | PR #2017
