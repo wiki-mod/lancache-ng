@@ -12151,6 +12151,8 @@ cmd_install() {
     if has_settings_file "${INSTALL_DIR}"; then
         found_env=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
         print_warn "Existing configuration found: ${found_env}"
+        printf "  The questions start with the defaults, not with the old values.\n"
+        printf "  A copy of the old file and the generated secrets are kept.\n"
         confirm_unless_yes 0 "Overwrite?"
     fi
     # What: asks before taking units of another install
