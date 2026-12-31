@@ -984,6 +984,11 @@ before (or has no baseline) and is unhealthy now.
   the stack and the convergence timer stay off, and the messages name both
   start commands. Run that restore again; it ends with exit status 0, starts
   nothing and names both commands again.
+  Move `docker-compose.yml` or `.env` of a running stack away and run
+  `setup.sh restore`; its containers are removed before the data is written
+  back, then the stack starts. Press Ctrl-C while a first `setup.sh secondary`
+  registers; the message names the same command. Press it while its container
+  starts; the message names the same command with `--rotate`.
   Start `setup.sh backup` while an update runs; it ends with
   `/run/lancache-ng.lock is held by: update` and changes nothing; the
   convergence timer stays on, and its tick skips. Switch the
