@@ -189,6 +189,10 @@ readonly LEGACY_PDNS_SUBDIR=pdns-standard
 # Why: gate fails only on healthy-to-unhealthy regressions
 # From: Issue #1683 | PR #1858
 declare -A _UPDATE_HEALTH_BASELINE=()
+# What: services a change concerns; empty: the whole stack
+# Why: a sign-in reset must not wait for a broken service
+# From: Issue #1683 | PR #2044
+_UPDATE_SERVICES=()
 # What: where git keeps the branches of the origin
 # Why: every lookup of an origin branch names one place
 # From: Issue #1683
@@ -5309,7 +5313,7 @@ put_settings_back() {
     if (
         [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || exit 1
         if [[ "${SETTINGS_STATE}" = applied && -n "${SETTINGS_BEFORE}" ]]; then
-            with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_FILE}.applied" "${SETTINGS_BEFORE}"
+            with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_FILE}.applied" "${SETTINGS_BEFORE}" || exit 1
         elif [[ "${SETTINGS_STATE}" = applied ]]; then
             rm -f -- "${SETTINGS_FILE}" || exit 1
         fi
@@ -5404,7 +5408,13 @@ rollback_stopped_update() {
 # From: Issue #1683
 finish_gated_change() {
     case "$1" in
-        0) ;;
+        0)
+            # What: the new state stands; no exit undoes it
+            # Why: the end of a good run must not go back
+            # From: Issue #1683 | PR #2044
+            SETTINGS_STATE=""
+            [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
+            ;;
         1) die_with_recovery_help "$2" "$4" ;;
         *) die_convergence_kept_paused "$3" "$4" ;;
     esac
@@ -7893,12 +7903,13 @@ EOF
     esac
 }
 
-# What: names the stack the health functions look at
-# Why: dir and env file always change together
+# What: stack dir, .env and services the health gate is for
+# Why: these always change together
 # From: Issue #1683
 set_health_context() {
     _UPDATE_STACK_DIR="$1"
     _UPDATE_ENV_FILE="$2"
+    _UPDATE_SERVICES=("${@:3}")
 }
 
 # What: container-id lookup for the update project
@@ -8117,18 +8128,18 @@ verify_stack_functional_health() {
     return 0
 }
 
-# What: records pre-change health of every stack service
+# What: records the health before a change of services $3..
 # Why: a service broken before must not block the update
 # From: Issue #1683 | PR #1858
 capture_stack_health_baseline() {
-    local -a services=()
+    local -a services=("${@:3}")
     local svc container_id sample healthy_streak samples interval wait rc
     # What: the tools of the gate that follows the change
     # Why: a v0.3 host has no dig; its move would roll back
     # From: Issue #1683
     install_health_gate_tools
-    set_health_context "$1" "$2"
-    stack_services_into services "$1" "$2" \
+    set_health_context "$@"
+    (( ${#services[@]} > 0 )) || stack_services_into services "$1" "$2" \
         || die "Cannot list the services of $1 (exit $?); nothing was changed."
 
     # What: sample count and interval from the SOT defaults
@@ -8396,6 +8407,12 @@ run_rollback() {
 # Why: only the operator can say what is left to do
 # From: Issue #1683 | PR #2017
 rollback_aborted() {
+    # What: settings not yet back go back now, or are kept
+    # Why: the exit frame deletes the last working copy
+    # From: Issue #1683 | PR #2044
+    if [[ -n "${SETTINGS_STATE}" ]] && put_settings_back; then
+        print_warn "${SETTINGS_FILE} is as it was before."
+    fi
     keep_convergence_paused "The rollback did not finish. Manual recovery required."
     return "$1"
 }
@@ -8414,13 +8431,13 @@ start_admin_ui() {
 # From: Issue #1683 | PR #2020
 apply_stack_update_ordered() {
     local install_dir="$1"
-    local -a all_services other_services rollback=("${@:2}")
+    local -a all_services=("${_UPDATE_SERVICES[@]}") other_services rollback=("${@:2}")
     local svc wait_services wait_ui ui_svc has_ui=0 start=${SECONDS} spare=0
 
     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
     wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
     wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
-    stack_services_into all_services "${install_dir}" "${_UPDATE_ENV_FILE}" \
+    (( ${#all_services[@]} > 0 )) || stack_services_into all_services "${install_dir}" "${_UPDATE_ENV_FILE}" \
         || die "Cannot list the services of ${install_dir} (exit $?); nothing was started."
     # What: the Admin UI, if this role has one, goes first
     # Why: it writes the configs; time it spares goes on
@@ -8433,7 +8450,7 @@ apply_stack_update_ordered() {
     # What: fails closed if no other service exists
     # Why: empty args would make compose start every service
     # From: Issue #1683 | PR #2020
-    (( ${#other_services[@]} > 0 )) \
+    (( ${#other_services[@]} + ${#_UPDATE_SERVICES[@]} > 0 )) \
         || die "Only the Admin UI is in this compose configuration; nothing was started."
     # What: from here on a stopped update is not undone
     # Why: its services run on; the next tick finishes it
@@ -8450,15 +8467,12 @@ apply_stack_update_ordered() {
             && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
                 wait_for_stack_health "${wait_ui}" "${ui_svc}"; }; } \
         && spare=$((wait_ui - SECONDS + start)) \
-        && stack_update_step "Starting the other services" "Failed to start the other services." \
-            stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --remove-orphans "${other_services[@]}" \
-        && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
-            wait_for_stack_health "$((wait_services + (spare > 0 ? spare : 0)))" "${all_services[@]}"; then
+        && { (( ${#other_services[@]} == 0 )) || {
+            stack_update_step "Starting the other services" "Failed to start the other services." \
+                stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --remove-orphans "${other_services[@]}" \
+            && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
+                wait_for_stack_health "$((wait_services + (spare > 0 ? spare : 0)))" "${all_services[@]}"; }; }; then
         print_ok "Health check passed: no service got worse"
-        # What: a healthy stack is no longer undone on exit
-        # Why: the end of a good run must not go back
-        # From: Issue #1683 | PR #2044
-        [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
         return 0
     fi
     if (( ${#rollback[@]} == 0 )); then
@@ -9368,20 +9382,6 @@ cmd_compose() {
     stack_compose "${install_dir}" "${env_file}" "$@" || exit $?
 }
 
-# What: starts stack $1 again and waits until it is healthy
-# Why: a start that did not come up is a failed way back
-# From: Issue #1683 | PR #2017
-restart_stack_healthy() {
-    local rc=0
-    stack_up "$1" "$2" -d --wait-healthy || rc=$?
-    case "${rc}" in
-        0) return 0 ;;
-        3) print_error "Failed to restart the $3." ;;
-        *) print_error "The $3 did not become healthy." ;;
-    esac
-    return 1
-}
-
 # What: checks $2, loads its images, hashes the password
 # Why: all this runs before the old stack is touched
 # From: Issue #1683 | PR #2044
@@ -10200,8 +10200,11 @@ cmd_create_logs_for_issue() (
         printf '\nUptime: %s\n' "${upt_ver}"
         printf '\nMemory:\n'
         output_with_exit free -m
+        # What: program names only, no command lines
+        # Why: foreign secrets in there would become public
+        # From: Issue #1683 | PR #2044
         printf '\nProcesses (by memory):\n'
-        output_with_exit ps aux --sort=-rss
+        output_with_exit ps -eo user,pid,pcpu,pmem,rss,stat,etime,comm --sort=-rss
     } | logbundle_redact_stream "${secrets_file}" > "${dest}/host-facts.txt" || exit $?
 
     print_step "Container status and configuration"
@@ -10734,7 +10737,11 @@ rollback_env_keys() {
     else
         put_settings_back || return 1
     fi
-    restart_stack_healthy "${install_dir}" "${env_file}" "stack with the previous ${what}" || return 1
+    # What: the same start as on the way there
+    # Why: up -d alone leaves the ui on the dropped values
+    # From: Issue #1683 | PR #2044
+    apply_stack_update_ordered "${install_dir}" \
+        || { print_error "The stack with the previous ${what} did not become healthy."; return 1; }
     print_warn "Back to the previous ${what}"
 }
 
@@ -10745,75 +10752,94 @@ confirm_apply_changes() {
     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
 }
 
-# What: dies unless each KEY=value of $2.. takes effect
+# What: dies unless each row of $2.. takes effect
 # Why: a .env.local value would make the change void
 # From: Issue #1683 | PR #2020
 require_env_changes_apply() {
     local env_file="$1" pair
     shift
     for pair in "$@"; do
+        # What: KEY alone means: this key goes
+        # Why: no value in .env.local can be the wanted one
+        # From: Issue #1683 | PR #2044
+        [[ "${pair}" = *=* ]] || { die_if_env_local_sets "${pair}" "${env_file}"; continue; }
         validate_env_value "${pair%%=*}" "${pair#*=}"
         die_if_env_local_sets "${pair%%=*}" "${env_file}" "${pair#*=}"
     done
 }
 
-# What: KEY=VALUE pairs written behind the update gate
+# What: stack $1, .env $2, name $3, options, KEY=VALUE rows
 # Why: a setting that breaks the stack must not stay active
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
-    local install_dir="$1" env_file="$2" what="$3" hint="$4" rc=0
-    local -a way_back=(rollback_env_keys "$1" "$2" "$3")
-    shift 4
-    require_env_changes_apply "${env_file}" "$@"
+    local install_dir="$1" env_file="$2" what="$3" hint="" check="" rc=0
+    local failed="The new $3 did not work after the start; the stack is back to the previous $3."
+    local -a only=() way_back=(rollback_env_keys "$1" "$2" "$3")
+    shift 3
+    while [[ "$1" = --* ]]; do
+        case "$1" in
+            --hint) hint=" $2"; shift ;;
+            --check) check="$2"; shift ;;
+            --only) only=("$2"); shift ;;
+            # What: the change stays, even without a start
+            # Why: a lockout must end with Docker down, too
+            # From: Issue #1683 | PR #2044
+            --keep) way_back=() failed="The new ${what} is saved, but its start failed." ;;
+            *) die "Unknown option of a settings change: $1" ;;
+        esac
+        shift
+    done
     # What: no other run while the change is applied
     # Why: both recreate the same containers and collide
     # From: Issue #1683 | PR #2017
     with_lock "${RUN_LOCK}"
     on_exit settings_exit
-    print_step "Capturing health baseline"
-    capture_stack_health_baseline "${install_dir}" "${env_file}"
+    set_health_context "${install_dir}" "${env_file}" "${only[@]}"
+    if (( ${#way_back[@]} > 0 )); then
+        print_step "Capturing health baseline"
+        capture_stack_health_baseline "${install_dir}" "${env_file}" "${only[@]}"
+    fi
     print_step "Saving configuration"
     begin_settings_change "${env_file}"
     env_keys_write "${SETTINGS_NEW}" "$@"
-    validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
-    roll_back_if_stopped "${install_dir}" "${way_back[@]}"
-    apply_settings_change keep
+    if (( ${#way_back[@]} > 0 )); then
+        validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
+        roll_back_if_stopped "${install_dir}" "${way_back[@]}"
+        apply_settings_change keep
+    else
+        apply_settings_change
+    fi
     print_ok "Updated: ${env_file} (${*%%=*})"
     apply_stack_update_ordered "${install_dir}" "${way_back[@]}" || rc=$?
-    finish_gated_change "${rc}" \
-        "The new ${what} failed the health gate; the stack is back to the previous ${what}.${hint:+ ${hint}}" \
-        "The new ${what} failed the health gate, and going back to the previous ${what} failed too." "${install_dir}"
+    if [[ "${rc}" = 0 && -n "${check}" ]] \
+        && ! stack_update_step "Checking the new ${what}" "The new ${what} does not work." "${check}" "${install_dir}" "${env_file}"; then
+        rc=1
+        run_rollback "${way_back[@]}" || rc=2
+    fi
+    finish_gated_change "${rc}" "${failed}${hint}" \
+        "The new ${what} did not work after the start, and going back to the previous ${what} failed too." "${install_dir}"
 }
 
 # What: turns the Admin UI sign-in off after a lockout
 # Why: a locked-out user needs a way back in
 # From: Issue #1683 | PR #1985
 cmd_reset_sign_in() {
-    local install_dir="${DEFAULT_INSTALL_DIR}" assume_yes=0 env_file key
-    local -a positional=()
+    local install_dir="${DEFAULT_INSTALL_DIR}" assume_yes=0 env_file ui_svc
+    # What: hash and password out, open UI on in the .env
+    # Why: no hash and no opt-out stop the ui (fail closed)
+    # From: Issue #1683 | PR #2020
+    local -a positional=() changes=(UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true)
     split_yes_option assume_yes positional "$@"
     (( ${#positional[@]} == 0 )) || install_dir="${positional[-1]}"
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
     require_primary_dir reset-sign-in "${install_dir}"
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
-    # What: stops when .env.local sets a sign-in key
-    # Why: its value wins, and setup.sh never writes it
-    # From: Issue #1683 | PR #2020
-    for key in UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
-        die_if_env_local_sets "${key}" "${env_file}"
-    done
+    require_env_changes_apply "${env_file}" "${changes[@]}"
     print_warn "This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI."
     confirm_unless_yes "${assume_yes}" "Turn the Admin UI sign-in off now?"
-    # What: no converge run while the ui is recreated
-    # Why: both recreate the ui and collide on its name
-    # From: Issue #1683 | PR #2017
-    with_lock "${RUN_LOCK}"
-    # What: hash and password out, open UI on in the .env
-    # Why: no hash and no opt-out stop the ui (fail closed)
-    # From: Issue #1683 | PR #2020
-    env_keys_write "${env_file}" UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true
-    start_admin_ui "${install_dir}" "${env_file}" \
-        || die "The ui container did not start again (exit $?); sign-in turns off on its next start."
+    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+    apply_env_change_gated "${install_dir}" "${env_file}" "sign-in setting" --keep --only "${ui_svc}" \
+        --hint "Sign-in is off once the ui container starts again." "${changes[@]}"
     print_ok "Admin UI sign-in is off. Set a new user name and password under General, Sign-in."
 }
 
@@ -10891,8 +10917,6 @@ cmd_update_ip() {
     printf "\n"
     print_ip_block "New configuration" "${new_ips[IP_HTTP]}" "${new_ips[IP_HTTPS]}"
 
-    confirm_apply_changes
-
     local -a changes=("IP_HTTP=${new_ips[IP_HTTP]}" "IP_HTTPS=${new_ips[IP_HTTPS]}")
     # What: empties UI_BIND_IP while it equals the old IP
     # Why: compose then derives it; another address stays
@@ -10915,14 +10939,14 @@ cmd_update_ip() {
     # Why: they say that nothing was changed
     # From: Issue #1683 | PR #2017
     require_env_changes_apply "${deploy_env}" "${changes[@]}"
+    confirm_apply_changes
     with_lock "${RUN_LOCK}"
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
     ensure_host_ipv4 "${current_ip_http}" "${new_ips[IP_HTTP]}" "${new_ips[IP_HTTPS]}"
     apply_env_change_gated "${install_dir}" "${deploy_env}" IPs \
-        "Check that the new IPs are assigned to this host." "${changes[@]}"
-    SETTINGS_STATE=""
+        --hint "Check that the new IPs are assigned to this host." "${changes[@]}"
 
     print_result_banner '0;32' "Reconfiguration complete!"
     printf "  Done. Update your clients to use the new DNS IP.\n\n"
@@ -11000,7 +11024,7 @@ cmd_configure_upstream_dns() {
 
     print_step "Reading current configuration"
 
-    local env_file ip_http ip_https lan extra_lan apply_rc=0
+    local env_file ip_http ip_https lan extra_lan
     local -a lan_zones
     local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" key
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES
@@ -11043,37 +11067,25 @@ cmd_configure_upstream_dns() {
     print_upstream_block "New configuration" "${DNS_UPSTREAM_SERVERS}" "${DNS_UPSTREAM_ZONES}" \
         "${DNS_UPSTREAM_UNSIGNED_ZONES}" "${DNS_LOCAL_REVERSE_ZONES}"
 
-    confirm_apply_changes
     for key in "${DNS_UPSTREAM_KEYS[@]}" DNS_LOCAL_REVERSE_ZONES; do
         changes+=("${key}=${!key}")
     done
-    apply_env_change_gated "${install_dir}" "${env_file}" "external DNS setting" "" "${changes[@]}"
-    check_dns_upstream_or_restore "${install_dir}" "${env_file}" || apply_rc=$?
-    SETTINGS_STATE=""
-    finish_gated_change "${apply_rc}" \
-        "The new external DNS setting did not work after the start; the previous setting is active again." \
-        "The new external DNS setting did not work, and restoring the previous one failed too." "${install_dir}"
+    require_env_changes_apply "${env_file}" "${changes[@]}"
+    confirm_apply_changes
+    apply_env_change_gated "${install_dir}" "${env_file}" "external DNS setting" --check dns_upstream_works "${changes[@]}"
     print_ok "External DNS setting applied and active in the dns container"
 }
 
-# What: new upstream setting live and answering, else undo
+# What: true if dns took the external servers; they answer
 # Why: a dead DNS server would leave the LAN without names
 # From: Issue #1918 | PR #1858
-check_dns_upstream_or_restore() {
+dns_upstream_works() {
     local install_dir="$1" env_file="$2" servers
-    shift 2
     local -a new_entries
-    # What: the dns container took the setting, then answers
-    # Why: a dead resolver must not stay active
-    # From: Issue #1683
     servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
     list_items_into new_entries "${servers}"
-    if dns_upstream_is_live "${install_dir}" "${env_file}" "${servers}" \
-        && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
-        return 0
-    fi
-    run_rollback rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "$@" || return 2
-    return 1
+    dns_upstream_is_live "${install_dir}" "${env_file}" "${servers}" \
+        && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }
 }
 
 # What: a repo file's text: checkout or the same ref
@@ -11803,7 +11815,6 @@ cmd_secondary() {
     else
         finish_gated_change "${apply_rc}" "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "" "${install_dir}"
     fi
-    SETTINGS_STATE=""
     print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
     # What: old containers go; files and volumes stay
     # Why: the new one took over their name and job
@@ -12741,7 +12752,10 @@ cmd_install() {
         # What: the way back is "no external DNS server"
         # Why: install has no earlier setting to return to
         # From: Issue #1918 | PR #2017
-        check_dns_upstream_or_restore "${INSTALL_DIR}" "${ENV_FILE}" "${DNS_UPSTREAM_KEYS[@]/%/=}" || upstream_rc=$?
+        if ! dns_upstream_works "${INSTALL_DIR}" "${ENV_FILE}"; then
+            upstream_rc=1
+            run_rollback rollback_env_keys "${INSTALL_DIR}" "${ENV_FILE}" "external DNS setting" "${DNS_UPSTREAM_KEYS[@]/%/=}" || upstream_rc=2
+        fi
         case "${upstream_rc}" in
             0) print_ok "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} is in use" ;;
             1) print_warn "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} did not work; LanCache-NG resolves names itself. Set it again with: ${SCRIPT_DIR}/setup.sh configure-upstream-dns" ;;
