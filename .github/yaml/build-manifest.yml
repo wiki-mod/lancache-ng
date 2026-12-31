@@ -2267,7 +2267,7 @@ runtime:
   secret_generators:
     - hex32 openssl rand -hex 32
     - base64_32 openssl rand -base64 32
-  # What: .env keys of a current_dev quickstart install.
+  # What: path keys in the .env of a v0.3 stack.
   # Why: update turns their relative paths absolute.
   # From: Issue #1683 | PR #1912
   quickstart_path_keys:
@@ -2275,41 +2275,20 @@ runtime:
     - KEA_DATA_DIR
     - NTP_DATA_DIR
     - CACHEHAMSTER_DATA_DIR
-  # What: helper files a quickstart install copied in.
-  # Why: the migration removes them last.
+  # What: helper files a v0.3 install copied in.
+  # Why: the update removes them once it is through.
   # From: Issue #1683 | PR #1912
   quickstart_bundle_copies:
     - scripts/shared-secret-bootstrap.sh
+    - scripts/docker-socket-proxy.sh
     - scripts/untracked/docker-socket-proxy.sh
-  # What: quickstart volume and its prod state-dir key.
+  # What: v0.3 volume and its prod state-dir key.
   # Why: prod binds these as dirs, not as named volumes.
   # From: Issue #1683 | PR #1912
   quickstart_volume_keys:
     - pdns-data-standard PDNS_DIR
     - pdns-filter-state PDNS_FILTER_STATE_DIR
     - logs-syslog-ng SYSLOG_NG_LOG_DIR
-  # What: v0.3.2 quickstart volumes left as they are.
-  # Why: logs, snapshots, DNS db, NATS, Netdata; no home.
-  # From: Issue #1683 | PR #1858
-  quickstart_volumes_kept:
-    - logs
-    - dns-logs-standard
-    - dns-logs-ssl
-    - proxy-logs
-    - syslog-data
-    - ui-logs
-    - watchdog-logs
-    - pdns-config-snapshots-standard
-    - pdns-config-snapshots-ssl
-    - proxy-config-snapshots
-    - pdns-data-ssl
-    - nats-conf
-    - nats-data
-    - nats-logs
-    - netdatacache
-    - netdataconfig
-    - netdatalib
-    - netdata-logs
   # What: prod state dir keys as "KEY STATE_SUBDIR_NAME".
   # Why: shell reads this list, not the compose text.
   # From: Issue #1683 | PR #1912
