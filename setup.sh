@@ -8888,6 +8888,10 @@ update_code_plan() {
         dir=$(channel_code_dir "${_plan_channel}") || exit $?
         if [[ -z "${branch}" && ! "${_plan_repo}" -ef "${dir}" ]]; then
             _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
+            # What: the pins are read with this stack's .env
+            # Why: only that .env names an own registry
+            # From: Issue #1683 | PR #2044
+            pin_channel_stack "${_plan_repo}" "${_plan_target}" "${_UPDATE_ENV_FILE}"
             _plan_action=switch
             return 0
         fi
@@ -11074,7 +11078,7 @@ cmd_secondary() {
     # Why: --rotate asks again only for the token
     # From: Issue #1683 | PR #2017
     if [[ -n "${existing_env_file}" ]]; then
-        for key in PRIMARY_URL LISTEN_IP LISTEN_IP_HTTPS IP_HTTP LANCACHE_IMAGE_CHANNEL; do
+        for key in PRIMARY_URL LISTEN_IP LISTEN_IP_HTTPS IP_HTTP LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX; do
             stored["${key}"]=$(get_env_var "${key}" "${existing_env_file}") || exit $?
         done
         # What: a stored loopback bind means HTTPS is off
@@ -11180,6 +11184,11 @@ cmd_secondary() {
     # Why: argv shows it to every user of the host
     # From: Issue #1683 | PR #2044
     export LANCACHE_SECONDARY_TOKEN="${token}"
+    # What: registry: the shell's, the stored, the primary's
+    # Why: the code must fit the images that will run
+    # From: Issue #1683 | PR #2044
+    export LANCACHE_IMAGE_REGISTRY="${LANCACHE_IMAGE_REGISTRY:-${stored[LANCACHE_IMAGE_REGISTRY]:-${response_image_registry}}}"
+    export LANCACHE_IMAGE_PREFIX="${LANCACHE_IMAGE_PREFIX:-${stored[LANCACHE_IMAGE_PREFIX]:-${response_image_prefix}}}"
     install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "${again[@]}"
     unset LANCACHE_SECONDARY_TOKEN
     SCRIPT_DIR="${CHANNEL_CODE_DIR}"
@@ -11311,8 +11320,8 @@ cmd_secondary() {
     env_keys_write "${secondary_env_file}" "${old_rows_local[@]}" "PRIMARY_URL=${primary}" "DNS_SECONDARY_NAME=${name}" \
         "DNS_REPLICATION_ROLE=${bind_role}" "LISTEN_IP=${answer[LISTEN_IP]}" "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${answer[LISTEN_IP_HTTPS]}" \
         "LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}" "LANCACHE_IMAGE_TAG=${tag_input}"
-    env_key_fill LANCACHE_IMAGE_REGISTRY "${secondary_env_file}" empty "${LANCACHE_IMAGE_REGISTRY:-${response_image_registry}}" || exit $?
-    env_key_fill LANCACHE_IMAGE_PREFIX "${secondary_env_file}" empty "${LANCACHE_IMAGE_PREFIX:-${response_image_prefix}}" || exit $?
+    env_key_fill LANCACHE_IMAGE_REGISTRY "${secondary_env_file}" empty "${LANCACHE_IMAGE_REGISTRY}" || exit $?
+    env_key_fill LANCACHE_IMAGE_PREFIX "${secondary_env_file}" empty "${LANCACHE_IMAGE_PREFIX}" || exit $?
     read_secondary_kit "${kit}" "${secondary_env_file}"
     complete_env_and_pull "${install_dir}" "${secondary_env_file}" "nothing was started or stopped." new
 
