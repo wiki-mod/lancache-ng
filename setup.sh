@@ -9815,57 +9815,57 @@ cmd_converge_reconcile() {
     reconcile_auto_update_timer_state "${env_file}"
 }
 
-# What: read-only diagnostics that never repair
-# Why: they run when the stack state is unknown
-# From: Issue #1683 | PR #1858
-cmd_debug() {
-    local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
-    local env_file
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+# What: who listens on the ports of stack $1; empty: nobody
+# Why: a foreign program there keeps a container down
+# From: Issue #1683 | PR #2044
+stack_port_listeners() {
+    local listeners
+    local -a binds=()
+    stack_binds_into binds "$1" "$2"
+    port_holders_into listeners "" "" "${binds[@]}"
+    printf '%s' "${listeners:-    no program listens on them$'\n'}"
+}
 
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    local cache_dir
-    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
-
+# What: shows the state of stack $1 with .env $2
+# Why: debug and the log bundle must see the same facts
+# From: Issue #1683 | PR #2044
+show_stack_state() {
+    local install_dir="$1" env_file="$2" log_lines="$3" cache_dir addrs svc
+    local -a services=()
     print_step "Container status"
     stack_compose "${install_dir}" "${env_file}" ps || print_error "docker compose ps failed (exit $?)."
-
-    local log_lines
-    log_lines=$(prod_env_default SETUP_STATUS_LOG_LINES) || exit $?
-    print_step "Logs (last ${log_lines} lines per service)"
     # What: logs of every service the compose files define
     # Why: a fixed list misses profile services
     # From: Issue #1683 | PR #1858
-    local svc
-    local -a services=()
-    if stack_services_into services "${install_dir}" "${env_file}"; then
+    if (( log_lines > 0 )); then
+        print_step "Logs (last ${log_lines} lines per service)"
+        stack_services_into services "${install_dir}" "${env_file}" \
+            || print_error "Cannot list the compose services of ${install_dir} (exit $?)."
         for svc in "${services[@]}"; do
-            [[ -n "${svc}" ]] || continue
             printf '\n%s--- %s ---%s\n' "${BOLD}" "${svc}" "${RESET}"
             stack_compose "${install_dir}" "${env_file}" logs --tail="${log_lines}" "${svc}" 2>&1 \
                 || print_error "Logs of ${svc} failed (exit $?)."
         done
-    else
-        print_error "Cannot list the compose services of ${install_dir} (exit $?)."
     fi
-
-    print_step "Cache usage"
-    if [[ -d "${cache_dir}" ]]; then
+    print_step "Disk space and cache usage"
+    df -h || print_error "df failed (exit $?)."
+    if ! cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}"); then
+        print_error "Cannot resolve the cache directory."
+    elif [[ -d "${cache_dir}" ]]; then
         du -sh "${cache_dir}" || print_error "Failed to measure ${cache_dir} (exit $?)."
-    elif [[ -n "${cache_dir}" ]]; then
+    else
         print_warn "Directory not found: ${cache_dir}"
     fi
-
     print_step "Network (LAN IPs)"
-    local addrs
     if addrs=$(host_ipv4_addresses lan); then
         print_host_addresses "${addrs}"
     else
         print_host_addresses_failed "$?"
     fi
-
+    print_step "Ports of the stack"
+    ( stack_port_listeners "${install_dir}" "${env_file}" ) || print_error "Cannot check the ports (exit $?)."
     # What: the gate's functional probe, in a subshell
-    # Why: debug shows the cause the update would stop on
+    # Why: it shows the cause an update would stop on
     # From: Issue #1683 | PR #1858
     print_step "Health checks"
     set_health_context "${install_dir}" "${env_file}"
@@ -9874,6 +9874,17 @@ cmd_debug() {
     else
         print_warn "The functional probe of the health gate fails; see above."
     fi
+}
+
+# What: read-only diagnostics that never repair
+# Why: they run when the stack state is unknown
+# From: Issue #1683 | PR #1858
+cmd_debug() {
+    local install_dir env_file log_lines
+    install_dir=$(resolve_stack_dir_checked "${1:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    log_lines=$(prod_env_default SETUP_STATUS_LOG_LINES) || exit $?
+    show_stack_state "${install_dir}" "${env_file}" "${log_lines}"
 }
 
 # What: path of the SOT dir $1 below the SOT dir $2
@@ -10143,7 +10154,7 @@ cmd_create_logs_for_issue() (
     logbundle_collect_secret_values "${env_files[@]}" > "${secrets_file}" \
         || die "Cannot collect the secret values to redact (exit $?); no log bundle was written."
 
-    # What: writes Docker, Compose, disk and distro facts
+    # What: writes Docker, Compose, kernel and distro facts
     # Why: the fuller version strings help triage
     # From: Issue #1683 | PR #1858
     {
@@ -10163,8 +10174,6 @@ cmd_create_logs_for_issue() (
         fi
         trim_blanks os_name
         printf 'OS: %s\n' "${os_name:-unknown}"
-        printf '\nDisk usage:\n'
-        output_with_exit df -h
         # What: uptime, memory and processes of the host
         # Why: load and memory help to triage a report
         # From: Issue #1683 | PR #1980
@@ -10177,7 +10186,7 @@ cmd_create_logs_for_issue() (
     } | logbundle_redact_stream "${secrets_file}" > "${dest}/host-facts.txt" || exit $?
 
     print_step "Container status and configuration"
-    logbundle_capture "${secrets_file}" "${dest}/compose-ps.txt" stack_compose "${install_dir}" "${env_file}" ps
+    logbundle_capture "${secrets_file}" "${dest}/stack-state.txt" show_stack_state "${install_dir}" "${env_file}" 0
     # What: config output is redacted like logs
     # Why: config re-interpolates ${VAR} secret values
     # From: Issue #1683 | PR #1858
@@ -10243,8 +10252,8 @@ LanCache-NG diagnostic bundle created at ${stamp} UTC
 Install directory: ${install_dir}
 
 Contents:
-  host-facts.txt              Docker/Compose versions, kernel, disk, uptime, memory, processes
-  compose-ps.txt               docker compose ps
+  host-facts.txt              Docker/Compose versions, kernel, uptime, memory, processes
+  stack-state.txt              containers, disk, cache, LAN IPs, ports of the stack, health (as setup.sh debug)
   compose-config.txt           docker compose config (resolved)
   logs/<service>.log           docker compose logs --tail=${log_lines} per service
   env/.env, env/.env.local      configuration, with secrets redacted
