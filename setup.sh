@@ -5302,43 +5302,57 @@ swap_settings() {
 # Why: what runs and what .env says must stay one state
 # From: Issue #1683 | PR #2017
 put_settings_back() {
-    [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || return 1
-    if [[ "${SETTINGS_STATE}" = applied && -n "${SETTINGS_BEFORE}" ]]; then
-        with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_FILE}.applied" "${SETTINGS_BEFORE}"
-    elif [[ "${SETTINGS_STATE}" = applied ]]; then
-        rm -f -- "${SETTINGS_FILE}" || return 1
+    local by_hand=""
+    # What: a die in here ends only this subshell
+    # Why: the last copy must still be kept and named
+    # From: Issue #1683 | PR #2044
+    if (
+        [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || exit 1
+        if [[ "${SETTINGS_STATE}" = applied && -n "${SETTINGS_BEFORE}" ]]; then
+            with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_FILE}.applied" "${SETTINGS_BEFORE}"
+        elif [[ "${SETTINGS_STATE}" = applied ]]; then
+            rm -f -- "${SETTINGS_FILE}" || exit 1
+        fi
+        [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}.local"
+    ); then
+        SETTINGS_STATE=""
+        return 0
     fi
-    [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}.local"
+    # What: the last copy of the old .env is renamed
+    # Why: the exit frame deletes the working copies
+    # From: Issue #1683 | PR #2017
+    if [[ -f "${SETTINGS_BEFORE}" ]]; then
+        ! mv -- "${SETTINGS_BEFORE}" "${SETTINGS_BEFORE}.kept" || SETTINGS_BEFORE+=".kept"
+    fi
+    # What: names only the copies still there
+    # Why: one of the two may be back in its place
+    # From: Issue #1683
+    [[ ! -f "${SETTINGS_BEFORE}" ]] || by_hand="${SETTINGS_BEFORE} to ${SETTINGS_FILE}"
+    [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local"
+    print_error "The previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}"
+    return 1
+}
+
+# What: names the entry the primary may hold, once
+# Why: the primary has no way to take it back from here
+# From: Issue #1683 | PR #2044
+warn_primary_entry() {
+    [[ -n "${SECONDARY_ENTRY}" ]] || return 0
+    print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
+    SECONDARY_ENTRY=""
 }
 
 # What: exit handler: incomplete settings give way to old
 # Why: the next tick or boot would start a half-done run
 # From: Issue #1683 | PR #2017
 settings_exit() {
-    local by_hand=""
-    # What: names the entry the primary may hold by now
-    # Why: the primary has no way to take it back from here
-    # From: Issue #1683
-    [[ "$1" = 0 || -z "${SECONDARY_ENTRY}" ]] \
-        || print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
+    [[ "$1" = 0 ]] || warn_primary_entry
     [[ -n "${SETTINGS_STATE}" ]] || return "$1"
-    if ! ( put_settings_back ); then
-        # What: the last copy of the old .env is renamed
-        # Why: the exit frame deletes the working copies
-        # From: Issue #1683 | PR #2017
-        if [[ -f "${SETTINGS_BEFORE}" ]]; then
-            ! mv -- "${SETTINGS_BEFORE}" "${SETTINGS_BEFORE}.kept" || SETTINGS_BEFORE+=".kept"
-        fi
-        # What: names only the copies still there
-        # Why: one of the two may be back in its place
-        # From: Issue #1683
-        [[ ! -f "${SETTINGS_BEFORE}" ]] || by_hand="${SETTINGS_BEFORE} to ${SETTINGS_FILE}"
-        [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] \
-            || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local"
-        keep_convergence_paused "The run did not finish, and the previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}"
-        return "$1"
+    if put_settings_back; then
+        print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
+    else
+        keep_convergence_paused "The run did not finish."
     fi
-    print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
     return "$1"
 }
 
@@ -5360,7 +5374,7 @@ keep_convergence_paused() {
 }
 
 # What: a run that stops early runs command $2...
-# Why: update and migration each go back their own way
+# Why: each kind of run has something else to bring back
 # From: Issue #1683
 roll_back_if_stopped() {
     _UPDATE_ROLLBACK_DIR="$1"
@@ -5368,19 +5382,19 @@ roll_back_if_stopped() {
     on_exit rollback_stopped_update
 }
 
-# What: exit handler of an update up to its new start
-# Why: units must not mix new code with old settings
+# What: exit handler: a stopped run goes its way back
+# Why: code, settings and containers must stay one state
 # From: Issue #1683 | PR #2017
 rollback_stopped_update() {
     # What: 0 reaches this only when a signal ended the run
-    # Why: an update that was rolled back is no success
+    # Why: a run that went back is no success
     # From: Issue #1683 | PR #2017
     local exit_code="$1"
     [[ "${exit_code}" != 0 ]] || exit_code=1
     run_rollback "${_UPDATE_ROLLBACK[@]}" \
-        || die_convergence_kept_paused "The update stopped before its end, and its rollback failed too." "${_UPDATE_ROLLBACK_DIR}"
+        || die_convergence_kept_paused "The run stopped before its end, and going back failed too." "${_UPDATE_ROLLBACK_DIR}"
     resume_convergence
-    print_error "The update stopped before its end (exit ${exit_code}) and was rolled back."
+    print_error "The run stopped before its end (exit ${exit_code}); the state from before is back."
     print_recovery_help "${_UPDATE_ROLLBACK_DIR}"
     return "${exit_code}"
 }
@@ -5411,6 +5425,7 @@ die_convergence_kept_paused() {
 # From: Issue #1683
 print_recovery_help() {
     local dir="${1:-${DEFAULT_INSTALL_DIR}}"
+    warn_primary_entry
     print_error "Logs for a bug report: sudo ${SCRIPT_DIR}/setup.sh create-logs-for-issue ${dir}"
     print_error "Report the problem with that file at ${LANCACHE_REPO_URL}/issues"
 }
@@ -8420,8 +8435,8 @@ apply_stack_update_ordered() {
     # From: Issue #1683 | PR #2020
     (( ${#other_services[@]} > 0 )) \
         || die "Only the Admin UI is in this compose configuration; nothing was started."
-    # What: from here on a stop rolls back a migration only
-    # Why: its old services are down, those of an update run
+    # What: from here on a stopped update is not undone
+    # Why: its services run on; the next tick finishes it
     # From: Issue #1683 | PR #2017
     [[ "${EXIT_HANDLER}" != rollback_stopped_update || "${rollback[0]:-}" != rollback_stack_update ]] \
         || on_exit resume_convergence
@@ -8440,6 +8455,10 @@ apply_stack_update_ordered() {
         && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
             wait_for_stack_health "$((wait_services + (spare > 0 ? spare : 0)))" "${all_services[@]}"; then
         print_ok "Health check passed: no service got worse"
+        # What: a healthy stack is no longer undone on exit
+        # Why: the end of a good run must not go back
+        # From: Issue #1683 | PR #2044
+        [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
         return 0
     fi
     if (( ${#rollback[@]} == 0 )); then
@@ -10708,17 +10727,13 @@ reset_dns_to_last_known_good_config() {
 # Why: a change that fails a check must not stay active
 # From: Issue #1683 | PR #2017
 rollback_env_keys() {
-    local install_dir="$1" env_file="$2" what="$3" rc=0
+    local install_dir="$1" env_file="$2" what="$3"
     if (( $# > 3 )); then
-        ( env_keys_write "${env_file}" "${@:4}" ) || rc=$?
+        ( env_keys_write "${env_file}" "${@:4}" ) \
+            || { print_error "Failed to write the previous ${what} back into ${env_file} (exit $?)."; return 1; }
     else
-        ( put_settings_back ) || rc=$?
+        put_settings_back || return 1
     fi
-    if [[ "${rc}" -ne 0 ]]; then
-        print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
-        return 1
-    fi
-    SETTINGS_STATE=""
     restart_stack_healthy "${install_dir}" "${env_file}" "stack with the previous ${what}" || return 1
     print_warn "Back to the previous ${what}"
 }
@@ -10747,6 +10762,7 @@ require_env_changes_apply() {
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
     local install_dir="$1" env_file="$2" what="$3" hint="$4" rc=0
+    local -a way_back=(rollback_env_keys "$1" "$2" "$3")
     shift 4
     require_env_changes_apply "${env_file}" "$@"
     # What: no other run while the change is applied
@@ -10760,9 +10776,10 @@ apply_env_change_gated() {
     begin_settings_change "${env_file}"
     env_keys_write "${SETTINGS_NEW}" "$@"
     validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
+    roll_back_if_stopped "${install_dir}" "${way_back[@]}"
     apply_settings_change keep
     print_ok "Updated: ${env_file} (${*%%=*})"
-    apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" || rc=$?
+    apply_stack_update_ordered "${install_dir}" "${way_back[@]}" || rc=$?
     finish_gated_change "${rc}" \
         "The new ${what} failed the health gate; the stack is back to the previous ${what}.${hint:+ ${hint}}" \
         "The new ${what} failed the health gate, and going back to the previous ${what} failed too." "${install_dir}"
@@ -11757,7 +11774,18 @@ cmd_secondary() {
     [[ -z "${listen_ip_https}" || "${kit_https}" = "${ip_https}" ]] \
         || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
     read_secondary_kit "${response}" "${secondary_env_file}"
-    apply_settings_change
+    # What: every stop from here goes back to an old one
+    # Why: the host must never stay without its DNS
+    # From: Issue #1683 | PR #2044
+    local apply_rc=0
+    local -a way_back=()
+    if [[ -n "${move_from}" ]]; then
+        way_back=(secondary_go_back "${move_from}" "${install_dir}" "${move_ran}")
+        roll_back_if_stopped "${install_dir}" "${way_back[@]}"
+        apply_settings_change keep
+    else
+        apply_settings_change
+    fi
     secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
@@ -11765,50 +11793,45 @@ cmd_secondary() {
     # From: Issue #1683 | PR #2020
     if [[ -n "${move_from}" ]]; then
         print_step "Stopping the old secondary in ${move_from}"
-        old_secondary_act stop "${move_from}" \
-            || secondary_start_failed "${move_from}" "${install_dir}" "the old one did not stop (exit $?)"
+        old_secondary_act stop "${move_from}" || die "The old secondary in ${move_from} did not stop (exit $?)."
     fi
     set_health_context "${install_dir}" "${secondary_env_file}"
-    # What: a stop in here still reaches the way back
-    # Why: the host must never stay without its DNS
-    # From: Issue #1683 | PR #2044
-    if ( apply_stack_update_ordered "${install_dir}" ); then
-        print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
-        # What: old containers go; files and volumes stay
-        # Why: the new one took over their name and job
-        # From: Issue #1683 | PR #2020
-        [[ -z "${move_from}" ]] || old_secondary_act rm "${move_from}" \
-            || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
-        # What: old settings in channel dirs go later
-        # Why: until then an older setup.sh still finds them
-        # From: Issue #1683 | PR #2017
-        if [[ "${found_settings}" = "${settings_dir}" && "${settings_dir}" != "${install_dir}" ]]; then
-            local old_dirs old_dir old_name
-            old_dirs=$(host_stack_dirs) || exit $?
-            while IFS= read -r old_dir; do
-                old_name=$(get_env_var DNS_SECONDARY_NAME "${old_dir}/.env" last only) || exit $?
-                [[ "${old_name}" = "${name}" ]] || continue
-                remove_stack_settings "${old_dir}" || exit $?
-                print_ok "Old settings in ${old_dir} removed"
-            done <<< "${old_dirs}"
-        fi
-        # What: the same host services as a primary
-        # Why: start at boot and drift repair for every role
-        # From: Issue #1683 | PR #2020
-        print_step "Installing host services"
-        unit_dir="${install_dir}"
-        if [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
-            unit_dir=$(channel_active_stack) || exit $?
-        fi
-        write_lancache_host_services "${unit_dir}" start
-    elif [[ -n "${move_from}" ]]; then
-        secondary_start_failed "${move_from}" "${install_dir}" "not healthy"
+    apply_stack_update_ordered "${install_dir}" "${way_back[@]}" || apply_rc=$?
+    if [[ -n "${move_from}" ]]; then
+        finish_gated_change "${apply_rc}" "The new secondary in ${install_dir} did not become healthy; the one in ${move_from} is back." \
+            "The new secondary in ${install_dir} did not become healthy, and going back to the one in ${move_from} failed too." "${install_dir}"
     else
-        # What: an unhealthy secondary ends with an error
-        # Why: only the way back is missing without one
-        # From: Issue #1683 | PR #2017
-        die_with_recovery_help "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "${install_dir}"
+        finish_gated_change "${apply_rc}" "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "" "${install_dir}"
     fi
+    SETTINGS_STATE=""
+    print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
+    # What: old containers go; files and volumes stay
+    # Why: the new one took over their name and job
+    # From: Issue #1683 | PR #2020
+    [[ -z "${move_from}" ]] || old_secondary_act rm "${move_from}" \
+        || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
+    # What: old settings in channel dirs go later
+    # Why: until then an older setup.sh still finds them
+    # From: Issue #1683 | PR #2017
+    if [[ "${found_settings}" = "${settings_dir}" && "${settings_dir}" != "${install_dir}" ]]; then
+        local old_dirs old_dir old_name
+        old_dirs=$(host_stack_dirs) || exit $?
+        while IFS= read -r old_dir; do
+            old_name=$(get_env_var DNS_SECONDARY_NAME "${old_dir}/.env" last only) || exit $?
+            [[ "${old_name}" = "${name}" ]] || continue
+            remove_stack_settings "${old_dir}" || exit $?
+            print_ok "Old settings in ${old_dir} removed"
+        done <<< "${old_dirs}"
+    fi
+    # What: the same host services as a primary
+    # Why: start at boot and drift repair for every role
+    # From: Issue #1683 | PR #2020
+    print_step "Installing host services"
+    unit_dir="${install_dir}"
+    if [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
+        unit_dir=$(channel_active_stack) || exit $?
+    fi
+    write_lancache_host_services "${unit_dir}" start
 }
 
 # What: stop, start or rm of the containers of an old dir
@@ -11820,7 +11843,7 @@ old_secondary_act() {
     # Why: compose replaces its container by itself
     # From: Issue #1683 | PR #2020
     if is_prod_stack_path "${dir}"; then
-        [[ "${action}" = start && "${move_ran}" = 1 ]] || return 0
+        [[ "${action}" = start && "${3:-0}" = 1 ]] || return 0
         setup_sh=$(unit_setup_sh "${dir}") || return $?
         ( STACK_SETUP_SH="${setup_sh}" stack_compose "${dir}" "${dir}/.env" up -d )
         return
@@ -11858,25 +11881,20 @@ old_secondary_act() {
     done <<< "${rows}"
 }
 
-# What: a failed new secondary gives way to the old one
-# Why: the host must never stay without its DNS
-# From: Issue #1683 | PR #2020
-secondary_start_failed() {
-    local old="$1" new="$2" why="$3" start_rc dns_container
-    [[ -n "${old}" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
-    local env_file
-    env_file=$(runtime_env_file_for_install_dir "${new}") || exit $?
+# What: stops secondary $2, brings back $1; $3: it ran
+# Why: a way back like any other; the caller reports it
+# From: Issue #1683 | PR #2044
+secondary_go_back() {
+    local old="$1" new="$2" ran="$3" env_file dns_container
+    env_file=$(runtime_env_file_for_install_dir "${new}") || return 1
     stack_compose "${new}" "${env_file}" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
     # What: settings and current go back to the old code
     # Why: channel dirs share <state root>/secondary
     # From: Issue #1683 | PR #2017
-    # What: a die in here lets the exit handler try again
-    # Why: it keeps the old copy and says how to go on
-    # From: Issue #1683 | PR #2017
-    SETTINGS_STATE=applied
-    ( put_settings_back ) \
-        || die "The new secondary: ${why}; its settings ${env_file} could not be put back, and the old one in ${old} was not started."
-    SETTINGS_STATE=""
+    if ! put_settings_back; then
+        print_error "The old secondary in ${old} was not started."
+        return 1
+    fi
     # What: a link that stays wrong only warns here
     # Why: the old secondary must still get its state back
     # From: Issue #1683
@@ -11884,15 +11902,16 @@ secondary_start_failed() {
         ( set_active_channel_dir "${old%/"${PROD_STACK_REL}"}" ) \
             || print_warn "Fix the link named above by hand; the return to the old secondary goes on."
     fi
-    old_secondary_act start "${old}" \
-        || {
-            start_rc=$?
-            dns_container=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
-            die "The new secondary: ${why}; the old one in ${old} did not start again either (exit ${start_rc}). Start it by hand: docker start ${dns_container}."
-        }
-    [[ "${move_ran}" = 1 ]] \
-        || die "The new secondary: ${why}. The old one in ${old} is back and stopped, as before this run."
-    die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
+    if ! old_secondary_act start "${old}" "${ran}"; then
+        dns_container=$(prod_env_default CONTAINER_NAME_DNS) || return 1
+        print_error "The old secondary in ${old} did not start again. Start it by hand: docker start ${dns_container}."
+        return 1
+    fi
+    if [[ "${ran}" = 1 ]]; then
+        print_warn "The old secondary in ${old} runs again."
+    else
+        print_warn "The old secondary in ${old} is back and stopped, as before this run."
+    fi
 }
 
 # What: loads the SOT of SCRIPT_DIR and the prod paths
