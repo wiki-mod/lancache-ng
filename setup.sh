@@ -3425,25 +3425,31 @@ stack_dir_of_settings() {
 # Why: a command for one role would damage the other
 # From: Issue #1683 | PR #1858
 install_dir_is() {
-    local role="$1" dir="${2%/}" found=none stored secondary settings
+    local role="$1" dir="${2%/}" found=none settings stored_secondary=0
     settings=$(stack_settings_dir "${dir}") || exit $?
-    # What: the role setup.sh stored in this .env, if any
-    # Why: .env.local must not change the role
-    # From: Issue #1683 | PR #2020
-    stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
-    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    ! env_is_secondary "${settings}/.env" || stored_secondary=1
     # What: deploy/prod is the primary unless stored else
     # Why: a hand-set LISTEN_IP must not change its role
     # From: Issue #1683 | PR #2017
     if is_prod_stack_path "${dir}"; then
         found=prod
-        [[ "${stored}" != "${secondary}" ]] || found=secondary
-    elif [[ "${stored}" = "${secondary}" ]] || env_raw_assignments LISTEN_IP "${settings}/.env" exists only; then
+        [[ "${stored_secondary}" = 0 ]] || found=secondary
+    elif [[ "${stored_secondary}" = 1 ]] || env_raw_assignments LISTEN_IP "${settings}/.env" exists only; then
         found=secondary
     elif [[ -f "${dir}/docker-compose.yml" && -f "${PROD_COMPOSE}" ]]; then
         found=quickstart
     fi
     [[ "${found}" = "${role}" ]]
+}
+
+# What: true when .env $1 stores the role of a secondary
+# Why: .env.local must not change the role
+# From: Issue #1683 | PR #2020
+env_is_secondary() {
+    local stored secondary
+    stored=$(get_env_var DNS_REPLICATION_ROLE "$1" last only) || exit $?
+    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    [[ "${stored}" = "${secondary}" ]]
 }
 
 # What: true when git tracks the .env of stack dir $1
@@ -6203,7 +6209,7 @@ migrate_env_for_update() (
     local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode
     local cache_dir stored_dhcp_mode dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
     local compose_profiles dhcp_key dhcp_value ui_bind_ip stored_ip_http
-    local role role_secondary role_sub state_default in_effect existing_path
+    local role_sub state_default in_effect existing_path
     local -A held=()
     local -a ip_keys=(IP_HTTP) relay_keys=(DHCP_RELAY_LOCAL_ADDR UPSTREAM_DHCP_IP)
     local -a proxy_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY DHCP_PROXY_INTERFACE
@@ -6296,9 +6302,7 @@ migrate_env_for_update() (
     # What: a secondary runs only the DNS service
     # Why: cache, DHCP and Admin UI belong to the primary
     # From: Issue #1683 | PR #2044
-    role=$(get_env_var DNS_REPLICATION_ROLE "${env_file}") || exit $?
-    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    if [[ "${role}" = "${role_secondary}" ]]; then
+    if env_is_secondary "${env_file}"; then
         ensure_secret_env_key SNMP_COMMUNITY "${env_file}" stack || exit $?
         set_compose_profiles "${install_dir}" "${env_file}" || exit $?
         print_ok ".env is complete for a secondary"
@@ -9301,12 +9305,11 @@ cmd_compose() {
 # Why: all this runs before the old stack is touched
 # From: Issue #1683 | PR #2044
 complete_env_and_pull() {
-    local install_dir="$1" env_file="$2" hint="$3" from="${4:-update}" role role_secondary repo_root
+    local install_dir="$1" env_file="$2" hint="$3" from="${4:-update}" primary=1 repo_root
     migrate_env_for_update "${install_dir}" "${env_file}" "${from}" || exit $?
     [[ "${from}" != new ]] || print_ok ".env written: ${env_file}"
-    role=$(get_env_var DNS_REPLICATION_ROLE "${env_file}") || exit $?
-    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    if [[ "${from}" != trial && "${role}" != "${role_secondary}" ]]; then
+    ! env_is_secondary "${env_file}" || primary=0
+    if [[ "${from}" != trial && "${primary}" = 1 ]]; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
         ensure_public_suffix_list "${repo_root}"
     fi
@@ -9317,7 +9320,7 @@ complete_env_and_pull() {
     # What: a trial copy and a secondary get no password
     # Why: it is shown once; a secondary has no Admin UI
     # From: Issue #1683 | PR #2044
-    [[ "${from}" != trial && "${role}" != "${role_secondary}" ]] || return 0
+    [[ "${from}" != trial && "${primary}" = 1 ]] || return 0
     ensure_ui_password_hash "${env_file}"
     validate_compose_config "${install_dir}" "${env_file}"
 }
