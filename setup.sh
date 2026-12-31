@@ -7897,8 +7897,9 @@ Supported services:
                      lancache-ng system snapshot in the ui container.
                      Needs the ui process; it may be unreachable from
                      the browser.
-  kea, dhcp          Rolls back Kea's DHCP config via its HTTP control API
-                     (config-test -> config-set -> config-write), reading
+  kea, dhcp          Rolls back Kea's DHCP config via lancache-ng in the dhcp
+                     container (config-test -> config-set -> config-write,
+                     the running config is saved first), reading
                      snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
                      KEA_DATA_DIR state dir.
   dns, pdns          Rolls back a PowerDNS zone via lancache-ui in the ui
@@ -10330,63 +10331,83 @@ cmd_reset_to_last_known_good_config() {
     fi
 
     case "${service}" in
-        stack)
-            reset_stack_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
-            ;;
-        kea)
-            reset_kea_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
-            ;;
-        dns)
-            reset_dns_to_last_known_good_config "dns" "${install_dir}" "${zone}" "${snapshot_id}" "${assume_yes}"
-            ;;
-        "")
-            print_command_help reset-to-last-known-good-config >&2 || exit $?
-            die "reset-to-last-known-good-config needs a service."
-            ;;
+        stack | kea | dns) ;;
         *)
             print_command_help reset-to-last-known-good-config >&2 || exit $?
+            [[ -n "${service}" ]] || die "reset-to-last-known-good-config needs a service."
             die "Unknown service '${service}' for reset-to-last-known-good-config."
             ;;
     esac
-}
 
-# What: lists finalized Kea snapshot ids, oldest first
-# Why: staging dirs are skipped; ids are fixed-width digits
-# From: Issue #1683 | PR #1858
-list_kea_snapshot_ids() {
-    local snapshot_root="$1" file="$2" entry id
-    local -a ids=()
-    for entry in "${snapshot_root}"/*/; do
-        [[ -e "${entry}" ]] || continue
-        id=$(basename "${entry}") || exit $?
-        [[ "${id}" =~ ^[0-9]+$ ]] || continue
-        [[ -f "${entry}${file}" ]] || continue
-        ids+=("${id}")
-    done
-    [[ ${#ids[@]} -eq 0 ]] && return 0
-    printf '%s\n' "${ids[@]}" | sort
-}
-
-# What: POSTs JSON; sets the reply body and HTTP code
-# Why: a caller must tell no link from a refused request
-# From: Issue #1683 | PR #1858
-http_post_json() {
-    local -n _post_body_ref="$1" _post_code_ref="$2"
-    local url="$3" body="$4" user="${5:-}" token="${6:-}" out cfg
-    # What: body on stdin, login via a -K config pipe
-    # Why: argv caps one arg at 128 KiB and shows secrets
-    # From: Issue #1304 | PR #1550
-    cfg=$(curl_user_config "${user}" "${token}") || return 1
-    # What: 600 s for a reply
-    # Why: a save in the Admin UI may take that long
+    # What: each service names its list and its command
+    # Why: choose, ask, roll back and report are the same
     # From: Issue #1683 | PR #2044
-    out=$(printf '%s' "${body}" | curl "${CURL_LIMITS[@]}" --speed-time 600 -sS -w '\n%{http_code}' \
-        -H "Content-Type: application/json" --data-binary @- \
-        -K <(printf '%s\n' "${cfg}") "${url}") || return 1
-    _post_code_ref="${out##*$'\n'}"
-    _post_body_ref="${out%$'\n'*}"
-    [[ "${_post_code_ref}" =~ ^[0-9]{3}$ ]] || return 2
-    [[ "${_post_code_ref}" == 2* ]] || return 3
+    local env_file ui_svc dhcp_svc what entries body kea_host any_ip
+    local -a run=()
+    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+    case "${service}" in
+        stack)
+            what="the whole stack" run=("${ui_svc}" lancache-ng system snapshot restore)
+            body=$(stack_exec "${install_dir}" "${env_file}" "${ui_svc}" lancache-ng system snapshot list) || exit $?
+            entries=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
+                || die "Unrecognized snapshot list from the ui: ${body}"
+            ;;
+        kea)
+            # What: Kea is called inside the dhcp container
+            # Why: needs no ui; 0.0.0.0 is no target
+            # From: Issue #1683 | PR #2044
+            dhcp_svc=$(prod_env_default DHCP_SERVICE) || exit $?
+            kea_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
+            any_ip=$(prod_env_default ANY_BIND_IP) || exit $?
+            [[ "${kea_host}" != "${any_ip}" ]] || kea_host=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+            what="Kea" run=(-e "DHCP_API_HOST=${kea_host}" "${dhcp_svc}" lancache-ng dhcp kea-rollback)
+            entries=$(kea_snapshots "${env_file}") || exit $?
+            ;;
+        *)
+            body=$(stack_exec "${install_dir}" "${env_file}" "${ui_svc}" lancache-ui zone-snapshots) || exit $?
+            if [[ -z "${zone}" ]]; then
+                entries=$(json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "${body}") \
+                    || die "Unrecognized snapshot list from the ui: ${body}"
+                [[ -n "${entries}" ]] || entries=none
+                print_step "Zones with known-good snapshots"
+                printf '  %s\n' "${entries//$'\n'/$'\n'  }"
+                die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). See: ./setup.sh reset-to-last-known-good-config --help"
+            fi
+            zone=$(canonical_dns_zone "${zone}") || exit $?
+            what="the zone ${zone}" run=("${ui_svc}" lancache-ui zone-rollback "${zone}")
+            entries=$(json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "${body}" --arg zone "${zone}") \
+                || die "Unrecognized snapshot list from the ui: ${body}"
+            ;;
+    esac
+    choose_snapshot snapshot_id "${entries}" "${what}"
+    confirm_unless_yes "${assume_yes}" "Roll ${what} back to snapshot ${snapshot_id} now? This applies immediately."
+    print_step "Rolling ${what} back to snapshot ${snapshot_id}"
+    body=$(stack_exec "${install_dir}" "${env_file}" "${run[@]}" "${snapshot_id}") || exit $?
+    json_value '.answer.report[]?' "${body}" | sed 's/^/  /' || exit $?
+    entries=$(json_value '.restored // .answer.ok // ""' "${body}") || die "Unrecognized rollback answer: ${body}"
+    [[ -n "${entries}" ]] || die "The rollback of ${what} is not complete; run it again: ${body}"
+    print_ok "Snapshot ${snapshot_id} of ${what} is active again."
+    [[ "${service}" != dns ]] || print_ok "PowerDNS sends NOTIFY; secondaries pull the zone by AXFR."
+}
+
+# What: Kea snapshots as "id seconds", newest first
+# Why: kea-snapshots of the program needs the ui
+# From: Issue #1683 | PR #2044
+kea_snapshots() {
+    local root dir file entry id entries=""
+    root=$(prod_state_dir_for_key KEA_DATA_DIR "$1") || die "Cannot resolve KEA_DATA_DIR (exit $?)."
+    dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
+    file=$(prod_env_default KEA_CONFIG_SNAPSHOT_FILE) || exit $?
+    for entry in "${root}/${dir}"/*/; do
+        id="${entry%/}" id="${id##*/}"
+        # What: a finished snapshot only; ids sort by age
+        # Why: 10#, as zero-padded ids would parse as octal
+        # From: Issue #1683 | PR #1858
+        [[ "${id}" =~ ^[0-9]+$ && -f "${entry}${file}" ]] || continue
+        entries="${id} $((10#${id} / 1000000000))${entries:+$'\n'}${entries}"
+    done
+    printf '%s' "${entries}"
 }
 
 # What: posts $4 to $2 at URL $3; every failure ends the run
@@ -10394,22 +10415,17 @@ http_post_json() {
 # From: Issue #1683
 http_post_or_die() {
     local -n _post_out="$1"
-    local who="$2" url="$3" code
-    http_post_json _post_out code "${url}" "$4" "${7:-}" "${8:-}" || case $? in
-        1) die "Failed to connect to ${who} at ${url}. $5" ;;
-        2) die "Unrecognized response from ${who} at ${url}." ;;
-        *) die "${who^} rejected the request with HTTP ${code}. ${6:+$6 }Response: ${_post_out}" ;;
-    esac
-}
-
-# What: curl config line for Basic auth; none if no user
-# Why: quotes and backslashes in the token stay literal
-# From: Issue #1304 | PR #1550
-curl_user_config() {
-    local cred
-    [[ -n "$1" ]] || return 0
-    cred=$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g') || exit $?
-    printf 'user = "%s"\n' "${cred}"
+    local who="$2" url="$3" out code
+    # What: body on stdin; 600 s for a reply
+    # Why: argv shows secrets; a save in the UI takes time
+    # From: Issue #1683 | PR #2044
+    out=$(printf '%s' "$4" | curl "${CURL_LIMITS[@]}" --speed-time 600 -sS -w '\n%{http_code}' \
+        -H "Content-Type: application/json" --data-binary @- "${url}") \
+        || die "Failed to connect to ${who} at ${url}. $5"
+    code="${out##*$'\n'}"
+    _post_out="${out%$'\n'*}"
+    [[ "${code}" =~ ^[0-9]{3}$ ]] || die "Unrecognized response from ${who} at ${url}."
+    [[ "${code}" == 2* ]] || die "${who^} rejected the request with HTTP ${code}. $6 Response: ${_post_out}"
 }
 
 # What: values of a jq filter on JSON; null prints ""
@@ -10456,59 +10472,16 @@ compose_config_value() {
     printf '%s\n' "${value}"
 }
 
-# What: one Kea HTTP control command, as the UI sends it
-# Why: the ui may be unreachable when this is needed
-# From: Issue #1683 | PR #1858
-kea_ctrl_send() {
-    local response
-    http_post_or_die response "Kea's control API" "$1" "$4" "Is the dhcp container running?" "" "$2" "$3"
-    printf '%s\n' "${response}"
-}
-
-# What: one Kea command that must carry result 0
-# Why: Kea answers per service; result 0 means success
-# From: Issue #1683 | PR #1912
-kea_ctrl_post() {
-    local response
-    response=$(kea_ctrl_send "$@") || exit $?
-    kea_reply_check "${response}"
-    printf '%s\n' "${response}"
-}
-
-# What: stops unless a Kea reply carries result 0
-# Why: Kea answers HTTP 200 even when a command failed
-# From: Issue #1683 | PR #1912
-kea_reply_check() {
-    local response="$1" result_code result_text
-    result_code=$(json_value 'if type == "array" then .[0] else . end | .result' "${response}") \
-        || die "Unrecognized response from Kea's control API: ${response}"
-    result_text=$(json_value 'if type == "array" then .[0] else . end | .text' "${response}") \
-        || die "Unrecognized response from Kea's control API: ${response}"
-    [[ "${result_code}" =~ ^-?[0-9]+$ ]] || die "Unrecognized response from Kea's control API: ${response}"
-    if [[ "${result_code}" != "0" ]]; then
-        die "Kea's control API rejected the command (result=${result_code}): ${result_text:-<no message>}"
-    fi
-}
-
-# What: one dhcp4 command; the config is its arguments
-# Why: the control agent forwards only to a named service
-# From: Issue #1683 | PR #1858
-kea_dhcp4_command() {
-    local body="{\"command\":\"$4\",\"service\":[\"dhcp4\"]"
-    [[ $# -lt 5 ]] || body+=",\"arguments\":$5"
-    kea_ctrl_post "$1" "$2" "$3" "${body}}"
-}
-
-# What: lists snapshots "id seconds" of $2, newest first
+# What: lists snapshots "id seconds" $2 of $3, newest first
 # Why: the operator must see what a rollback can go to
 # From: Issue #1683
 choose_snapshot() {
     local -n _snapshot_ref="$1"
-    local heading="$3" none="$4" unknown="$5" idx id when
+    local what="$3" idx id when
     local -a entries=()
-    [[ -n "$2" ]] || die "${none}"
+    [[ -n "$2" ]] || die "No known-good snapshot of ${what} found."
     mapfile -t entries <<< "$2" || exit $?
-    print_step "${heading}"
+    print_step "Known-good snapshots of ${what} (oldest first)"
     for (( idx = ${#entries[@]} - 1; idx >= 0; idx-- )); do
         id="${entries[${idx}]%% *}"
         when=$(output_with_exit date -u -d "@${entries[${idx}]#* }" '+%Y-%m-%d %H:%M:%S') || exit $?
@@ -10520,76 +10493,7 @@ choose_snapshot() {
         print_warn "No snapshot id given; defaulting to the newest: ${_snapshot_ref}"
         return 0
     fi
-    list_has "${_snapshot_ref}" "${entries[@]%% *}" || die "${unknown}"
-}
-
-# What: rolls Kea back to a snapshot over HTTP control
-# Why: a bad snapshot must fail before Kea takes it
-# From: Issue #1683 | PR #1858
-reset_kea_to_last_known_good_config() {
-    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
-    local env_file kea_dir snapshot_root snapshot_file
-    local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
-    local -a snapshot_ids=()
-    local sid config_json entry_list=""
-
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
-
-    require_env_value KEA_CTRL_TOKEN "${env_file}" "Kea's control API needs it."
-    kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "${env_file}") || exit $?
-
-    # What: the address and port Kea's agent really uses
-    # Why: .env may change both; else the SOT default holds
-    # From: Issue #1683 | PR #1858
-    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
-    kea_ctrl_port=$(env_or_sot_default KEA_CTRL_PORT "${env_file}") || exit $?
-    is_setting_number "${kea_ctrl_port}" KEA_CTRL_PORT > /dev/null || die "KEA_CTRL_PORT is not a port number: ${kea_ctrl_port}"
-    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
-    any_ip=$(prod_env_default ANY_BIND_IP) || exit $?
-    # What: an any-address agent is called on loopback
-    # Why: dhcp uses host networking; 0.0.0.0 is no target
-    # From: Issue #1683 | PR #1858
-    [[ "${kea_ctrl_host}" != "${any_ip}" ]] || kea_ctrl_host="${loopback_ip}"
-    kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
-    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/" || exit $?
-
-    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}") \
-        || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
-    snapshot_root=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
-    snapshot_root="${kea_dir}/${snapshot_root}"
-    snapshot_file=$(prod_env_default KEA_CONFIG_SNAPSHOT_FILE) || exit $?
-    [[ -d "${snapshot_root}" ]] \
-        || die "No known-good Kea config snapshots found at ${snapshot_root}."
-
-    sid=$(list_kea_snapshot_ids "${snapshot_root}" "${snapshot_file}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
-    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
-    for sid in "${snapshot_ids[@]}"; do
-        # What: the newest entry goes to the top of the list
-        # Why: 10#, as zero-padded ids would parse as octal
-        # From: Issue #1683 | PR #1858
-        entry_list="${sid} $(( 10#${sid} / 1000000000 ))${entry_list:+$'\n'}${entry_list}"
-    done
-    choose_snapshot snapshot_id "${entry_list}" "Known-good Kea config snapshots (oldest first)" \
-        "No valid known-good Kea config snapshots found under ${snapshot_root}." \
-        "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
-    confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
-
-    config_json=$(cat "${snapshot_root}/${snapshot_id}/${snapshot_file}") || exit $?
-
-    print_step "Validating snapshot ${snapshot_id} (config-test)"
-    kea_dhcp4_command "${kea_ctrl_url}" "${kea_ctrl_user}" "${kea_ctrl_token}" config-test "${config_json}"
-    print_ok "Snapshot validated."
-
-    print_step "Applying snapshot ${snapshot_id} (config-set)"
-    kea_dhcp4_command "${kea_ctrl_url}" "${kea_ctrl_user}" "${kea_ctrl_token}" config-set "${config_json}"
-    print_ok "Snapshot applied to the running Kea server."
-
-    print_step "Persisting snapshot ${snapshot_id} (config-write)"
-    kea_dhcp4_command "${kea_ctrl_url}" "${kea_ctrl_user}" "${kea_ctrl_token}" config-write
-    print_ok "Snapshot persisted to kea-dhcp4.conf."
-
-    print_ok "Kea rolled back to known-good snapshot ${snapshot_id} (validated, applied, and persisted)."
-    print_warn "This CLI fallback records no new known-good snapshot of the restored state; the next change of the DHCP settings in the Admin UI records one."
+    list_has "${_snapshot_ref}" "${entries[@]%% *}" || die "Snapshot '${_snapshot_ref}' of ${what} not found."
 }
 
 # What: zone as the ui lists it: lower case, final dot
@@ -10609,99 +10513,16 @@ confirm_unless_yes() {
     confirm "$2" "N" || die "Cancelled; nothing was changed."
 }
 
-# What: asks before rolling $1 back to snapshot $2
-# Why: a rollback takes effect at once
+# What: runs "exec" words $3.. in a container; last line
+# Why: rollbacks are commands of the program in there
 # From: Issue #1683 | PR #1858
-confirm_snapshot_rollback() {
-    confirm_unless_yes "$3" "Roll $1 back to snapshot $2 now? This applies immediately."
-}
-
-# What: runs one lancache-ng command in the ui container
-# Why: zone and stack rollback are commands of the ui
-# From: Issue #1683 | PR #1858
-ui_container_exec() (
-    local install_dir="$1" env_file="$2" out rc=0 ui_svc
+stack_exec() (
+    local install_dir="$1" env_file="$2" out rc=0
     shift 2
-    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
-    out=$(stack_compose "${install_dir}" "${env_file}" exec -T "${ui_svc}" "$@" 2>&1) || rc=$?
-    [[ ${rc} -eq 0 ]] || die "$* in the ui container failed (exit ${rc}): ${out}"
+    out=$(stack_compose "${install_dir}" "${env_file}" exec -T "$@" 2>&1) || rc=$?
+    [[ ${rc} -eq 0 ]] || die "$* failed in its container (exit ${rc}): ${out}"
     printf "%s\n" "${out}" | tail -n 1
 )
-
-# What: rolls the whole stack back to a saved state
-# Why: parts of different times would not fit together
-# From: Issue #1683 | PR #2020
-reset_stack_to_last_known_good_config() {
-    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
-    local env_file body entry_list resp json_ok
-
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
-
-    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list) || exit $?
-    entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
-        || die "Unrecognized snapshot list from the ui: ${body}"
-    choose_snapshot snapshot_id "${entry_list}" "Saved stack states (oldest first)" \
-        "No saved stack state found." "Stack state '${snapshot_id}' not found."
-    confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
-
-    print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
-    resp=$(ui_container_exec "${install_dir}" "${env_file}" \
-        lancache-ng system snapshot restore "${snapshot_id}") || exit $?
-    json_value '.answer.report[]?' "${resp}" | sed 's/^/  /' || exit $?
-    json_ok=$(json_value .answer.ok "${resp}") || die "Unrecognized restore answer: ${resp}"
-    [[ "${json_ok}" == "true" ]] \
-        || die "Stack state ${snapshot_id} restored only in part; run it again: ${resp}"
-    print_ok "Stack rolled back to saved state ${snapshot_id}."
-}
-
-# What: rolls a DNS zone back to a chosen snapshot
-# Why: a zone is required; PDNS snapshots are per zone
-# From: Issue #1683 | PR #1858
-reset_dns_to_last_known_good_config() {
-    local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
-    local env_file snapshots_body zone_canon resp zone_list entry_list json_restored
-    local -a zone_names=()
-    local zn
-
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
-
-    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots) || exit $?
-
-    if [[ -z "${zone}" ]]; then
-        zone_list=$(json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "${snapshots_body}") \
-            || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
-        zone_names=()
-        [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}" || exit $?
-        print_step "Zones with known-good snapshots on ${container}"
-        if [[ ${#zone_names[@]} -eq 0 ]]; then
-            print_warn "No zone currently has any known-good snapshot on ${container}."
-        else
-            for zn in "${zone_names[@]}"; do
-                printf '  %s\n' "${zn}"
-            done
-        fi
-        die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). See: ./setup.sh reset-to-last-known-good-config --help"
-    fi
-
-    zone_canon=$(canonical_dns_zone "${zone}") || exit $?
-
-    entry_list=$(json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "${snapshots_body}" --arg zone "${zone_canon}") \
-        || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
-    choose_snapshot snapshot_id "${entry_list}" "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)" \
-        "No known-good snapshots found for zone ${zone_canon} on ${container}." \
-        "Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
-
-    confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
-
-    print_step "Applying snapshot ${snapshot_id} for zone ${zone_canon} (PowerDNS API restore)"
-    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}") || exit $?
-    json_restored=$(json_value .restored "${resp}") || die "Unrecognized rollback answer: ${resp}"
-    [[ -n "${json_restored}" ]] \
-        || die "Unrecognized rollback answer: ${resp}"
-
-    print_ok "Zone ${zone_canon} on ${container} rolled back to known-good snapshot ${snapshot_id}."
-    print_ok "PowerDNS sends NOTIFY; secondaries pull the zone by AXFR."
-}
 
 # What: rows $4.. or the old .env back, then a healthy stack
 # Why: a change that fails a check must not stay active
