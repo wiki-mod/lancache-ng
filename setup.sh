@@ -9562,7 +9562,7 @@ cmd_prepare_update() {
     local env_file
     check_stack_copy "$1" 0
     env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
-    pull_stack_images "$1" "${env_file}" "nothing was changed."
+    pull_stack_images "$1" "${env_file}" "nothing was changed." only
 }
 
 # What: tries the new code beside the running one
@@ -9809,19 +9809,12 @@ perform_stack_update_flow() {
         update_repo_and_resume "${install_dir}" "${plan_action}" "${plan_repo}" "${plan_channel}" "${plan_target}"
     fi
 
-    if install_dir_is prod "${install_dir}"; then
-        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
-        ensure_public_suffix_list "${repo_root}"
-    fi
     # What: the new settings arise beside the ones in use
     # Why: a failed check or pull leaves the stack running
     # From: Issue #1683 | PR #2044
     begin_settings_change "${_UPDATE_ENV_FILE}"
     migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" || exit $?
-    validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
     pull_stack_images "${install_dir}" "${SETTINGS_NEW}" "then rerun setup.sh update."
-    ensure_ui_password_hash "${SETTINGS_NEW}"
-    validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
     roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     apply_settings_change
 
@@ -9943,13 +9936,27 @@ restart_stack_healthy() {
     return 1
 }
 
-# What: pulls the images of stack $1; $3 ends the message
-# Why: a missing image shows before a stack is touched
-# From: Issue #1683
+# What: checks $2, loads its images, hashes the password
+# Why: all this runs before the old stack is touched
+# From: Issue #1683 | PR #2044
 pull_stack_images() {
+    local install_dir="$1" env_file="$2" hint="$3" role role_secondary repo_root
+    role=$(get_env_var DNS_REPLICATION_ROLE "${env_file}") || exit $?
+    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    if [[ "${4:-}" != only && "${role}" != "${role_secondary}" ]]; then
+        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+        ensure_public_suffix_list "${repo_root}"
+    fi
+    validate_compose_config "${install_dir}" "${env_file}"
     print_step "Pulling images"
-    stack_compose "$1" "$2" pull \
-        || die "Failed to pull the images (exit $?). Check network access and GHCR authentication; $3"
+    stack_compose "${install_dir}" "${env_file}" pull \
+        || die "Failed to pull the images (exit $?). Check network access and GHCR authentication; ${hint}"
+    # What: a trial copy and a secondary get no password
+    # Why: it is shown once; a secondary has no Admin UI
+    # From: Issue #1683 | PR #2044
+    [[ "${4:-}" != only && "${role}" != "${role_secondary}" ]] || return 0
+    ensure_ui_password_hash "${env_file}"
+    validate_compose_config "${install_dir}" "${env_file}"
 }
 
 # What: compose up; unwanted services are only created
@@ -12633,9 +12640,9 @@ EOF
 cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
     local host_unit_owner detected_ip detect_rc yn word own_binds keep_ip_http state_default
-    local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback UI_AUTH_PASSWORD ui_user_default
+    local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key
-    local syslog_ng_log_dir runtime_id frame_line start_now suffix_repo_root install_healthy upstream_rc
+    local syslog_ng_log_dir runtime_id frame_line start_now install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
     local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
@@ -13028,7 +13035,7 @@ cmd_install() {
     ui_loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
     printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "${ui_loopback}"
 
-    UI_AUTH_PASSWORD=""
+    answer[UI_AUTH_PASSWORD]=""
     # What: ask until protection or open access is set
     # Why: a "no" to both must not end the install
     # From: Issue #1683 | PR #1980
@@ -13056,7 +13063,7 @@ cmd_install() {
                 answer[UI_AUTH_PASSWORD_HASH]=$(get_env_var UI_AUTH_PASSWORD_HASH "${ENV_FILE}") || exit $?
                 print_ok "Existing Admin-UI password preserved"
             elif env_key_has_usable_secret UI_AUTH_PASSWORD "${ENV_FILE}"; then
-                UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $?
+                answer[UI_AUTH_PASSWORD]=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $?
                 print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
             fi
         fi
@@ -13243,24 +13250,12 @@ cmd_install() {
     [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]] \
         || { HOST_SERVICES_AVAILABLE=0 start_stack_later "${INSTALL_DIR}" ""; exit 0; }
 
-    # What: pulls images before enabling any unit
-    # Why: failed first installs stay reversible
-    # From: Issue #1683 | PR #1858
-    if install_dir_is prod "${INSTALL_DIR}"; then
-        suffix_repo_root=$(deploy_prod_repo_root "${INSTALL_DIR}") || exit $?
-        ensure_public_suffix_list "${suffix_repo_root}" || exit $?
-    fi
     cd "${INSTALL_DIR}" || exit $?
-    validate_compose_config "${INSTALL_DIR}" "${ENV_FILE}"
+    # What: a stored plaintext password goes to the hash step
+    # Why: the same step serves every update
+    # From: Issue #1683 | PR #2044
+    [[ -z "${answer[UI_AUTH_PASSWORD]}" ]] || env_keys_write "${ENV_FILE}" "UI_AUTH_PASSWORD=${answer[UI_AUTH_PASSWORD]}"
     pull_stack_images "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh."
-
-    # What: hashes the kept Admin UI password or makes one
-    # Why: the plaintext never reaches .env
-    # From: Issue #1683 | PR #1912
-    if [[ -n "${UI_AUTH_PASSWORD}" ]]; then
-        set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}" || exit $?
-    fi
-    ensure_ui_password_hash "${ENV_FILE}"
 
     # What: probes the LAN for a DHCP server before Kea runs
     # Why: two DHCP servers on one LAN break its clients
