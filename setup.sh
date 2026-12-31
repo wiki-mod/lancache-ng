@@ -8502,7 +8502,7 @@ apply_stack_update_ordered() {
         return 0
     fi
     if (( ${#_UPDATE_ROLLBACK[@]} == 0 )); then
-        print_warn "See: ${SCRIPT_DIR}/setup.sh debug, or docker logs <container>"
+        print_warn "See: ${SETUP_SH} debug ${install_dir}, or docker logs <container>"
         return 1
     fi
     # What: 1 = rolled back, 2 = the rollback failed too
