@@ -4780,15 +4780,6 @@ write_file_atomically() (
     mv -- "${tmp}" "${target}" || die "Failed to replace ${target} (exit $?)."
 )
 
-# What: dies unless env file $2 has a value for key $1
-# Why: $3 says what the empty key means for the caller
-# From: Issue #1683
-require_env_value() {
-    local value
-    value=$(get_env_var "$1" "$2") || exit $?
-    [[ -n "${value}" ]] || die "$1 is missing or empty in $2. $3"
-}
-
 # What: dies unless $1 is an IPv4; $2 names the value
 # Why: A records, dnsmasq and NTP options take IPv4 only
 # From: Issue #1683 | PR #2020
@@ -6122,8 +6113,8 @@ migrate_env_for_update() (
     local state_keys state_key state_sub state_sub_dir legacy_path
     local state_dir legacy_ca_root
     local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
-    local required_keys required_key
-    local -a required_key_list=() profile_list=()
+    local required_keys required_key required_value
+    local -a required_key_list=() required_rows=() profile_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
 
     require_env_file "${install_dir}" "${env_file}"
@@ -6433,8 +6424,10 @@ migrate_env_for_update() (
     required_keys=$(lancache_sot_value setup_required_repairs validation) || exit $?
     list_items_into required_key_list "${required_keys}"
     for required_key in "${required_key_list[@]}"; do
-        require_env_value "${required_key}" "${env_file}" "The update did not fill it."
+        required_value=$(get_env_var "${required_key}" "${env_file}") || exit $?
+        required_rows+=("${required_key}=${required_value}")
     done
+    die_if_any_empty "${env_file} has no value, and the update did not fill it" "${required_rows[@]}"
 
     print_ok ".env is complete for the current deploy/prod template"
 )
