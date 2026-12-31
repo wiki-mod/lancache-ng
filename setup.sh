@@ -687,27 +687,13 @@ sot_flag() {
     bool_word "$1" "${value}"
 }
 
-# What: a SOT 0/1 or true/false default as Y or N
-# Why: the SOT owns each default; a prompt only shows it
-# From: Issue #1683 | PR #1912
-yn_default() {
+# What: "enabled" or "disabled" for the SOT default of $1
+# Why: help text and question must name one default
+# From: Issue #1683 | PR #2044
+default_word() {
     local value
     value=$(sot_flag "$1") || exit $?
-    flag_yn "${value}"
-}
-
-# What: the prompt default Y or N of flag $1
-# Why: a SOT default and a stored flag ask the same way
-# From: Issue #1683
-flag_yn() {
-    if [[ "$1" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
-}
-
-# What: Y or N as the word a prompt text shows
-# Why: one wording for every default a text names
-# From: Issue #1683
-yn_word() {
-    if [[ "$1" = Y ]]; then printf 'enabled\n'; else printf 'disabled\n'; fi
+    if [[ "${value}" = 1 ]]; then printf 'enabled\n'; else printf 'disabled\n'; fi
 }
 
 # What: drops the blanks around the value of variable $1
@@ -1352,17 +1338,16 @@ prompt_dns_upstream() {
 # Why: Kea writes its PTR records into these zones
 # From: Issue #1918 | PR #1858
 prompt_dns_local_reverse_zones() {
-    local current="$1" dhcp_mode="$2" yn
+    local current="$1" dhcp_mode="$2"
     if [[ "${dhcp_mode}" = "kea" ]]; then
         DNS_LOCAL_REVERSE_ZONES=1
         print_ok "Local reverse zones on: Kea writes PTR records for its leases"
         return 0
     fi
-    yn=$(flag_yn "${current}") || exit $?
     printf "  Reverse lookups (IP to name, PTR) of private networks go to\n"
     printf "  the external DNS server or the internet. LanCache-NG can\n"
     printf "  answer them itself instead, from its own reverse zones.\n\n"
-    confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "${yn}"
+    confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "${current}"
 }
 
 # What: true for a boot filename without blank or comma
@@ -1926,13 +1911,16 @@ lower_case() {
     printf '%s\n' "${1,,}"
 }
 
-# What: sets $1 to 1 when a yes/no question gets a yes
+# What: yes/no $2 into $1 as 1 or 0; $3: default or its key
 # Why: one owner of an answer kept as a 1/0 setting
 # From: Issue #1683 | PR #2017
 confirm_flag() {
     local -n _confirm_flag_ref="$1"
+    local _flag="$3" _default=N
+    [[ "${_flag}" = [01] ]] || _flag=$(sot_flag "${_flag}") || exit $?
+    [[ "${_flag}" != 1 ]] || _default=Y
     _confirm_flag_ref=0
-    ! confirm "$2" "$3" || _confirm_flag_ref=1
+    ! confirm "$2" "${_default}" || _confirm_flag_ref=1
 }
 
 # What: true if channel $1 is not the default channel
@@ -11796,7 +11784,7 @@ cmd_list_prompts() {
 # From: Issue #1683 | PR #1858
 cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
-    local host_unit_owner detected_ip detect_rc yn word own_binds keep_ip_http state_default
+    local host_unit_owner detected_ip detect_rc open_ui word own_binds keep_ip_http state_default
     local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key
     local syslog_ng_log_dir runtime_id start_now install_healthy upstream_rc
@@ -11930,8 +11918,7 @@ cmd_install() {
     printf "\n"
     printf '  %sHTTPS mode%s: also caches HTTPS downloads (Epic, EA, Blizzard…)\n' "${BOLD}" "${RESET}"
     printf "  Needs a second LAN IP and a CA certificate on clients.\n\n"
-    yn=$(yn_default HTTPS_ENABLED) || exit $?
-    confirm_flag "answer[HTTPS_ENABLED]" "Enable HTTPS mode?" "${yn}"
+    confirm_flag "answer[HTTPS_ENABLED]" "Enable HTTPS mode?" HTTPS_ENABLED
     # What: the second LAN IP only with HTTPS mode
     # Why: HTTPS is optional; HTTP mode needs one IP
     # From: Issue #1683 | PR #1912
@@ -12003,14 +11990,12 @@ cmd_install() {
     printf "  immutable image set, updates the Admin UI first and verifies it is\n"
     printf "  healthy, then the other services, and rolls back to the pre-update\n"
     printf "  backup automatically if a health check fails.\n"
-    yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
-    word=$(yn_word "${yn}") || exit $?
-    printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" \
-        "${word}"
+    word=$(default_word AUTO_UPDATE_ENABLED) || exit $?
+    printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" "${word}"
 
     auto_update_text=$(prod_env_default AUTO_UPDATE_TIMER_CALENDAR) || exit $?
     auto_update_text="enabled (ordered, health-gated, ${auto_update_text})"
-    confirm_flag "answer[AUTO_UPDATE_ENABLED]" "Enable scheduled automatic updates?" "${yn}"
+    confirm_flag "answer[AUTO_UPDATE_ENABLED]" "Enable scheduled automatic updates?" AUTO_UPDATE_ENABLED
     if [[ "${answer[AUTO_UPDATE_ENABLED]}" = 1 ]]; then
         print_ok "Scheduled automatic updates ${auto_update_text}"
     else
@@ -12171,14 +12156,13 @@ cmd_install() {
     print_step "LanCache-NG-NTP"
 
     printf "  A small, self-contained NTP server, disciplined against public NTP\n"
-    yn=$(yn_default NTP_ENABLED) || exit $?
     ntp_port=$(prod_env_default NTP_PORT) || exit $?
     printf "  servers, that serves time to LAN clients on UDP/%s. Enable/disable and\n" "${ntp_port}"
     printf "  upstream server list are then configured from the Admin UI.\n"
-    word=$(yn_word "${yn}") || exit $?
+    word=$(default_word NTP_ENABLED) || exit $?
     printf "  Default: %s.\n\n" "${word}"
 
-    confirm_flag "answer[NTP_ENABLED]" "Enable LanCache-NG-NTP?" "${yn}"
+    confirm_flag "answer[NTP_ENABLED]" "Enable LanCache-NG-NTP?" NTP_ENABLED
     NTP_DATA_DIR=$(prod_state_dir_for_key NTP_DATA_DIR "" "${answer[LANCACHE_STATE_DIR]}") || exit $?
     if [[ "${answer[NTP_ENABLED]}" = "1" ]]; then
         print_ok "LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page"
@@ -12230,8 +12214,8 @@ cmd_install() {
         fi
         break
     else
-        yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
-        if confirm "Allow Admin-UI without authentication?" "${yn}"; then
+        confirm_flag open_ui "Allow Admin-UI without authentication?" ALLOW_INSECURE_UI
+        if [[ "${open_ui}" = 1 ]]; then
             answer[ALLOW_INSECURE_UI]=true
             print_warn "No password protection — Admin-UI will be reachable on ${answer[IP_HTTP]}"
             print_warn "This is explicitly allowed by ALLOW_INSECURE_UI=true"
