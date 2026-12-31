@@ -6258,10 +6258,10 @@ stack_image_tag() {
 # Why: idempotent; the caller hands in a copy and swaps it
 # From: Issue #1683 | PR #1858
 migrate_env_for_update() (
-    # What: keeps a valid tag when preserve_image_tag is 1
+    # What: archived: keeps a valid tag as it is
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" env_file="$2" preserve_image_tag="${3:-0}" dhcp_enabled dhcp_mode https_on
+    local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode https_on
     local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
     local compose_profiles dhcp_key dhcp_value ui_bind_ip stored_ip_http
     local role role_secondary role_sub state_default in_effect existing_path
@@ -6311,7 +6311,7 @@ migrate_env_for_update() (
     archived_refs=$(lancache_image_refs_in_env "${env_file}") || exit $?
     local stack_channels
     stack_channels=$(lancache_release_rows channel) || exit $?
-    if [[ "${preserve_image_tag}" = "1" ]] \
+    if [[ "${mode}" = archived* ]] \
         && is_fixed_image_tag "${existing_image_tag}"; then
         # What: keeps the archived immutable tag as-is
         # Why: re-resolving would pull the bad channel image
@@ -6320,7 +6320,7 @@ migrate_env_for_update() (
         lancache_image_tag="${existing_image_tag}"
         lancache_image_refs=$(lancache_image_refs_for_tag "${env_file}" "${lancache_image_tag}") \
             || die "Cannot name the images of ${lancache_image_tag} for ${env_file}; it stays unchanged (exit $?)."
-    elif [[ "${preserve_image_tag}" = "1" && -n "${existing_image_tag}" && -n "${archived_refs}" ]] \
+    elif [[ "${mode}" = archived* && -n "${existing_image_tag}" && -n "${archived_refs}" ]] \
         && list_has "${existing_image_tag}" "${stack_channels}"; then
         # What: a restore keeps archived channel pins
         # Why: re-resolving pulls the current stack
@@ -6336,7 +6336,7 @@ migrate_env_for_update() (
     # What: a restore skips the registry platform check
     # Why: pins were checked once; a rollback needs no GHCR
     # From: Issue #1683 | PR #1858
-    if [[ "${preserve_image_tag}" != "1" ]]; then
+    if [[ "${mode}" != archived* ]]; then
         assert_resolved_image_tag_platform_supported \
             "${lancache_image_registry}" "${lancache_image_prefix}" "${lancache_image_tag}"
     fi
@@ -6367,7 +6367,7 @@ migrate_env_for_update() (
         print_ok ".env is complete for a secondary"
         exit 0
     fi
-    [[ "${4:-}" = new ]] || adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
+    [[ "${mode}" = new ]] || adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
     # What: drops NATS, Netdata and cachehamster URL keys.
     # Why: no reader; after the adopt, which copies one in.
     # From: Issue #1683 | PR #2020
@@ -6382,7 +6382,7 @@ migrate_env_for_update() (
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
-    [[ -n "${4:-}" ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+    [[ ! "${mode}" =~ ^(update|archived)$ ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
 
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
@@ -6415,7 +6415,7 @@ migrate_env_for_update() (
     if [[ -z "${cache_dir}" ]]; then
         legacy_path=$(legacy_state_path cache) || exit $?
         cache_dir="${cache_default}"
-        [[ "${4:-}" = new ]] || cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
+        [[ "${mode}" = new ]] || cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
     fi
     set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}" || exit $?
     remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
@@ -6426,7 +6426,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
     pdns_dir=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
-    if [[ "${4:-}" != new && -z "${pdns_dir}" && ! -d "${pdns_default}" ]] \
+    if [[ "${mode}" != new && -z "${pdns_dir}" && ! -d "${pdns_default}" ]] \
         && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
         set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}" || exit $?
     fi
@@ -6448,7 +6448,7 @@ migrate_env_for_update() (
         existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
         [[ "${in_effect}" = "${state_default}" ]] || ! is_absolute_path "${existing_path}" || continue
         state_sub_dir="${state_default}"
-        if [[ "${4:-}" != new ]] && list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
+        if [[ "${mode}" != new ]] && list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
             legacy_path=$(legacy_state_path "${state_sub}") || exit $?
             state_sub_dir=$(legacy_dir_or_default "${legacy_path}" "${state_sub_dir}") || exit $?
         fi
@@ -7307,16 +7307,6 @@ restore_move_unarchived_files_aside() {
     done
 }
 
-# What: migrates and checks a copy of a stack dir
-# Why: bad settings must show before the stack is stopped
-# From: Issue #1683 | PR #2017
-check_stack_copy() {
-    local env_file
-    env_file=$(writable_env_file "$1") || exit $?
-    migrate_env_for_update "$1" "${env_file}" "$2" check || exit $?
-    ! compose_stack_available "$1" || validate_compose_config "$1"
-}
-
 # What: checks an unpacked backup; changes only $1
 # Why: a bad backup must not stop a running stack
 # From: Issue #1683 | PR #2017
@@ -7355,7 +7345,9 @@ check_unpacked_backup() {
     # From: Issue #1683 | PR #2017
     messages=$(
         exec 2>&1
-        check_stack_copy "${rehearsal}" 1
+        env_file=$(writable_env_file "${rehearsal}") || exit $?
+        migrate_env_for_update "${rehearsal}" "${env_file}" archived-trial || exit $?
+        ! compose_stack_available "${rehearsal}" || validate_compose_config "${rehearsal}"
     ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
 }
 
@@ -7509,7 +7501,7 @@ cmd_restore() (
         if ! install_dir_is secondary "${install_dir}"; then
             env_file=$(writable_env_file "${install_dir}") || exit $?
             begin_settings_change "${env_file}"
-            migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" 1 || exit $?
+            migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" archived || exit $?
             apply_settings_change
             retire_old_settings "${install_dir}" "${env_file}" || exit $?
         fi
@@ -9016,9 +9008,8 @@ update_code_plan() {
 # From: Issue #1683 | PR #2017
 cmd_prepare_update() {
     local env_file
-    check_stack_copy "$1" 0
-    env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
-    pull_stack_images "$1" "${env_file}" "nothing was changed." only
+    env_file=$(writable_env_file "$1") || exit $?
+    complete_env_and_pull "$1" "${env_file}" "nothing was changed." trial
 }
 
 # What: tries the new code beside the running one
@@ -9251,8 +9242,7 @@ perform_stack_update_flow() {
     # Why: a failed check or pull leaves the stack running
     # From: Issue #1683 | PR #2044
     begin_settings_change "${_UPDATE_ENV_FILE}"
-    migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" || exit $?
-    pull_stack_images "${install_dir}" "${SETTINGS_NEW}" "then rerun setup.sh update."
+    complete_env_and_pull "${install_dir}" "${SETTINGS_NEW}" "then rerun setup.sh update."
     apply_settings_change "${install_dir}" rollback_stack_update "${install_dir}"
 
     turn_current_when_ready
@@ -9358,14 +9348,16 @@ cmd_compose() {
     stack_compose "${install_dir}" "${env_file}" "$@" || exit $?
 }
 
-# What: checks $2, loads its images, hashes the password
+# What: completes $2 (from: $4), checks it, gets its images
 # Why: all this runs before the old stack is touched
 # From: Issue #1683 | PR #2044
-pull_stack_images() {
-    local install_dir="$1" env_file="$2" hint="$3" role role_secondary repo_root
+complete_env_and_pull() {
+    local install_dir="$1" env_file="$2" hint="$3" from="${4:-update}" role role_secondary repo_root
+    migrate_env_for_update "${install_dir}" "${env_file}" "${from}" || exit $?
+    [[ "${from}" != new ]] || print_ok ".env written: ${env_file}"
     role=$(get_env_var DNS_REPLICATION_ROLE "${env_file}") || exit $?
     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    if [[ "${4:-}" != only && "${role}" != "${role_secondary}" ]]; then
+    if [[ "${from}" != trial && "${role}" != "${role_secondary}" ]]; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
         ensure_public_suffix_list "${repo_root}"
     fi
@@ -9376,7 +9368,7 @@ pull_stack_images() {
     # What: a trial copy and a secondary get no password
     # Why: it is shown once; a secondary has no Admin UI
     # From: Issue #1683 | PR #2044
-    [[ "${4:-}" != only && "${role}" != "${role_secondary}" ]] || return 0
+    [[ "${from}" != trial && "${role}" != "${role_secondary}" ]] || return 0
     ensure_ui_password_hash "${env_file}"
     validate_compose_config "${install_dir}" "${env_file}"
 }
@@ -11726,9 +11718,7 @@ cmd_secondary() {
     env_key_fill LANCACHE_IMAGE_REGISTRY "${secondary_env_file}" empty "${LANCACHE_IMAGE_REGISTRY:-${response_image_registry}}" || exit $?
     env_key_fill LANCACHE_IMAGE_PREFIX "${secondary_env_file}" empty "${LANCACHE_IMAGE_PREFIX:-${response_image_prefix}}" || exit $?
     read_secondary_kit "${kit}" "${secondary_env_file}"
-    migrate_env_for_update "${install_dir}" "${secondary_env_file}" 0 new || exit $?
-    print_ok ".env written: ${secondary_env_file}"
-    pull_stack_images "${install_dir}" "${secondary_env_file}" "nothing was started or stopped."
+    complete_env_and_pull "${install_dir}" "${secondary_env_file}" "nothing was started or stopped." new
 
     print_step "Registering secondary"
     SECONDARY_ENTRY="${name} at ${primary}"
@@ -12541,13 +12531,11 @@ cmd_install() {
     while read -r key _; do
         answer["${key}"]=$(get_env_var "${key}" "${ENV_FILE}") || exit $?
     done <<< "${rows}"$'\n'UI_SESSION_TTL_SECONDS
-    # What: the answers in one move, then the shared step
-    # Why: images, secrets, role and checks have one owner
+    # What: the answers in one move; the rest comes later
+    # Why: what needs the network waits for the last answer
     # From: Issue #1683 | PR #2044
     with_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env answer \
         || die "Failed to write ${ENV_FILE} (exit $?)."
-    migrate_env_for_update "${INSTALL_DIR}" "${ENV_FILE}" 0 new || exit $?
-    print_ok ".env written: ${ENV_FILE}"
 
     # What: creates the state directories
     # Why: compose bind mounts need existing directories
@@ -12664,7 +12652,7 @@ cmd_install() {
     # Why: the same step serves every update
     # From: Issue #1683 | PR #2044
     [[ -z "${answer[UI_AUTH_PASSWORD]}" ]] || env_keys_write "${ENV_FILE}" "UI_AUTH_PASSWORD=${answer[UI_AUTH_PASSWORD]}"
-    pull_stack_images "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh."
+    complete_env_and_pull "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh." new
 
     # What: probes the LAN for a DHCP server before Kea runs
     # Why: two DHCP servers on one LAN break its clients
