@@ -839,13 +839,6 @@ read_command_args() {
     done
 }
 
-# What: stops at an install or backup from before v0.4.0
-# Why: the release v0.4.0 holds the only move away from it
-# From: Issue #1683 | PR #2044
-die_quickstart_too_old() {
-    die "$1 is from v0.3 or older. Bring that install to v0.4.0 first: curl -fsSL https://raw.githubusercontent.com/${LANCACHE_REPO_SLUG}/v0.4.0/setup.sh | sudo LANCACHE_SETUP_GIT_REF=v0.4.0 bash -s -- update; then run this command again. $2"
-}
-
 # What: function $1 (empty: none) runs when this shell exits
 # Why: a subshell opens its own frame, never its parent's
 # From: Issue #1683 | PR #2017
@@ -1909,6 +1902,13 @@ stack_role_name() {
 compose_profiles_for() {
     local stack_dir="$1" existing="$2" profile result primary secondary
     local -a profiles kept
+    # What: a v0.3 stack keeps the profiles of its .env
+    # Why: its HTTPS DNS, DHCP and NTP start only with them
+    # From: Issue #1683 | PR #2044
+    if install_dir_is v0.3 "${stack_dir}"; then
+        printf '%s\n' "${existing}"
+        return 0
+    fi
     # What: role names from the SOT; the .env tells which
     # Why: install_dir_is owns the role of a dir
     # From: Issue #1683 | PR #2017
@@ -3391,10 +3391,10 @@ install_state_root() {
     else
         state="${install_dir}"
     fi
-    # What: quickstart and secondary keep their own dir
+    # What: v0.3 and a secondary keep their own dir
     # Why: their state is never in the legacy root
     # From: Issue #1683 | PR #1858
-    if install_dir_is quickstart "${install_dir}" || install_dir_is secondary "${install_dir}"; then
+    if install_dir_is v0.3 "${install_dir}" || install_dir_is secondary "${install_dir}"; then
         printf '%s\n' "${state}"
         return 0
     fi
@@ -3453,7 +3453,7 @@ stack_dir_of_settings() {
     printf '%s\n' "${dir}"
 }
 
-# What: dir $2 has role $1: prod, secondary or quickstart
+# What: dir $2 has role $1: prod, secondary or v0.3
 # Why: a command for one role would damage the other
 # From: Issue #1683 | PR #1858
 install_dir_is() {
@@ -3468,8 +3468,8 @@ install_dir_is() {
         [[ "${stored_secondary}" = 0 ]] || found=secondary
     elif [[ "${stored_secondary}" = 1 ]] || env_raw_assignments LISTEN_IP "${settings}/.env" exists only; then
         found=secondary
-    elif [[ -f "${dir}/docker-compose.yml" && -f "${PROD_COMPOSE}" ]]; then
-        found=quickstart
+    elif [[ -f "${dir}/docker-compose.yml" ]]; then
+        found=v0.3
     fi
     [[ "${found}" = "${role}" ]]
 }
@@ -5435,7 +5435,13 @@ finish_gated_change() {
             SETTINGS_STATE="" _UPDATE_ROLLBACK=() LANCACHE_UPDATE_OLD_SHA=""
             [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
             ;;
-        1) die_with_recovery_help "$3" "$2" ;;
+        1)
+            # What: the old state gets its timer back
+            # Why: an update from v0.3 or v0.4.0 stopped it
+            # From: Issue #1683 | PR #2044
+            resume_convergence
+            die_with_recovery_help "$3" "$2"
+            ;;
         *) die_convergence_kept_paused "$4" "$2" ;;
     esac
 }
@@ -6653,6 +6659,10 @@ backup_manifest() {
         printf '%s\n' "${settings}/${copy}"
     done
     printf '%s\n' "${install_dir}/docker-compose.yml"
+    # What: the CA and the helper scripts of a v0.3 stack
+    # Why: its compose mounts them from its own dir
+    # From: Issue #1683 | PR #2044
+    ! install_dir_is v0.3 "${install_dir}" || printf '%s\n' "${install_dir}/certs" "${install_dir}/scripts"
     deploy_prod_repo_input_paths "${install_dir}"
     # What: every compose state dir but cache and logs
     # Why: cache: full mode only; logs are no rollback state
@@ -6703,7 +6713,8 @@ open_stack() {
     # Why: primary-only commands would rewrite a secondary
     # From: Issue #1683 | PR #2017
     if list_has primary "$@"; then
-        ! install_dir_is quickstart "${_os_dir}" || die_quickstart_too_old "The install in ${_os_dir}" "Nothing was changed."
+        ! install_dir_is v0.3 "${_os_dir}" || list_has v0.3 "$@" \
+            || die "${_os_dir} runs a stack of v0.3. Bring it to the current version first: setup.sh update ${_os_dir}. Nothing was changed."
         if install_dir_is secondary "${_os_dir}"; then
             name=$(secondary_name_of "${_os_dir}") || name="<name>"
             die "${_os_dir} is a secondary DNS node; setup.sh ${setup_command} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
@@ -7281,11 +7292,10 @@ check_unpacked_backup() {
                 || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). ${unchanged}"
         done <<< "${archives}"
     fi
-    # What: a secondary skips the migration, here and later
-    # Why: it would turn the secondary into a primary
-    # From: Issue #1683 | PR #2017
-    ! install_dir_is secondary "${archived_dir}" || return 0
-    ! install_dir_is quickstart "${archived_dir}" || die_quickstart_too_old "The backup" "${unchanged}"
+    # What: only deploy/prod is migrated, here and later
+    # Why: a secondary stays one; update moves a v0.3 stack
+    # From: Issue #1683 | PR #2044
+    install_dir_is prod "${archived_dir}" || return 0
     # What: the migration runs on a copy of the settings
     # Why: its checks are the ones the restore ends with
     # From: Issue #1683 | PR #2017
@@ -7359,6 +7369,15 @@ cmd_restore() (
         fi
     fi
     rel_install="${archived_install#/}"
+    # What: a v0.3 stack goes back into its own dir
+    # Why: deploy/prod is not its form; update moves it on
+    # From: Issue #1683 | PR #2044
+    if install_dir_is v0.3 "${root}/${rel_install}"; then
+        install_dir="${given_dir}"
+        [[ -n "${2:-}" ]] || install_dir="${archived_install}"
+        ! is_prod_stack_path "${install_dir}" \
+            || die "The backup is of a v0.3 stack, and ${install_dir} is no place for one. Restore it into ${archived_install}, then run setup.sh update. Nothing was changed."
+    fi
     archived_repo_root=""
     new_repo_root=""
     if install_dir_is prod "${archived_install}" && install_dir_is prod "${install_dir}"; then
@@ -7444,7 +7463,7 @@ cmd_restore() (
     # What: creates the cache dir when the host has none
     # Why: a config backup leaves it out; a mount needs it
     # From: Issue #1683 | PR #2044
-    if ! install_dir_is secondary "${install_dir}"; then
+    if install_dir_is prod "${install_dir}"; then
         restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
         cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
         make_dir "${cache_dir}"
@@ -7459,7 +7478,7 @@ cmd_restore() (
         # What: each step's failure ends the subshell
         # Why: the config check must not hide a failed step
         # From: Issue #1683 | PR #1858
-        if ! install_dir_is secondary "${install_dir}"; then
+        if install_dir_is prod "${install_dir}"; then
             env_file=$(runtime_env_file_for_install_dir "${install_dir}" write) || exit $?
             begin_settings_change "${env_file}"
             migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" archived || exit $?
@@ -7476,10 +7495,13 @@ cmd_restore() (
         die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update ${install_dir}"
     fi
 
+    ! install_dir_is v0.3 "${install_dir}" \
+        || print_ok "This is a stack of v0.3; bring it to the current version with: setup.sh update ${install_dir}"
+
     # What: a host without units gets them, as install does
     # Why: a restored host must start its stack after a boot
     # From: Issue #1683 | PR #2044
-    if [[ "${had_units}" = 0 && "${stack_was_running}" = 0 ]] && compose_stack_available "${install_dir}"; then
+    if [[ "${had_units}" = 0 && "${stack_was_running}" = 0 ]] && ! install_dir_is v0.3 "${install_dir}" && compose_stack_available "${install_dir}"; then
         # What: current names the restored channel dir
         # Why: the documented commands start through current
         # From: Issue #1683 | PR #2044
@@ -8265,12 +8287,13 @@ rollback_stack_update() {
     # Why: the backup belongs to the code in the old dir
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
-        local link f
+        local link f from_v03=0
+        ! update_is_from_v03 || from_v03=1
         # What: the new containers go before the restore
         # Why: old code takes them for another install
         # From: Issue #1683 | PR #2020
         remove_containers_of_dir "${install_dir}" || return 1
-        if is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
+        if [[ "${from_v03}" = 1 ]] || is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
             link=$(channel_active_link) || exit $?
             rm -f -- "${link}" || { print_error "Failed to remove ${link} (exit $?)."; return 1; }
         else
@@ -8279,13 +8302,17 @@ rollback_stack_update() {
             # From: Issue #1683 | PR #2017
             ( set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" ) || return 1
         fi
-        print_warn "Code of the stack is ${LANCACHE_UPDATE_SWITCHED_FROM} again"
+        print_warn "The stack is the one in ${LANCACHE_UPDATE_SWITCHED_FROM} again"
         # What: the copied stack files leave the new dir
         # Why: one copy of credentials; a switch recopies
         # From: Issue #1683 | PR #1858
         remove_stack_settings "${LANCACHE_UPDATE_REPO}/${PROD_STACK_REL}" || return 1
         install_dir="${LANCACHE_UPDATE_FROM_INSTALL}"
-        code="${LANCACHE_UPDATE_SWITCHED_FROM}"
+        # What: this code brings a v0.3 stack back itself
+        # Why: its dir has an old setup.sh or none at all
+        # From: Issue #1683 | PR #2044
+        code="${LANCACHE_UPDATE_REPO}"
+        [[ "${from_v03}" = 1 ]] || code="${LANCACHE_UPDATE_SWITCHED_FROM}"
     elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
         put_code_back || return 1
         code="${LANCACHE_UPDATE_REPO}"
@@ -8302,7 +8329,7 @@ rollback_stack_update() {
         # What: the restored .env names the old channel
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
-        if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
+        if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "${from_v03:-0}" = 0 ]] && ! is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
             local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
             f=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
             [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}" \
@@ -8317,6 +8344,8 @@ rollback_stack_update() {
             print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
             return 1
         fi
+        [[ "${from_v03:-0}" = 0 ]] || ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
+            || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
         print_ok "Rollback completed; stack restored to its pre-update state."
         return 0
     fi
@@ -8386,10 +8415,10 @@ apply_stack_update_ordered() {
     # From: Issue #1683 | PR #2020
     (( ${#other_services[@]} + ${#_UPDATE_SERVICES[@]} > 0 )) \
         || die "Only the Admin UI is in this compose configuration; nothing was started."
-    # What: from here on a stopped update is not undone
-    # Why: its services run on; the next tick finishes it
+    # What: from here on only an update from v0.3 is undone
+    # Why: else the next tick finishes it; v0.3 has its own
     # From: Issue #1683 | PR #2017
-    [[ "${_UPDATE_ROLLBACK[0]:-}" != rollback_stack_update ]] || on_exit resume_convergence
+    [[ "${_UPDATE_ROLLBACK[0]:-}" != rollback_stack_update ]] || update_is_from_v03 || on_exit resume_convergence
 
     # What: old services stop with the second step
     # Why: DNS answers on until the new configs are written
@@ -8802,6 +8831,11 @@ install_repo_follow_channel() {
     if [[ "${1:-}" = secondary && -n "${old}" && "${new}" != "${old}" && -z "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
         export_old_code "${dir}" "${CHANNEL_CODE_BRANCH}" "${old}"
     fi
+    # What: code without that step does not get a v0.3 stack
+    # Why: it would start the new stack without the old data
+    # From: Issue #1683 | PR #2044
+    [[ "${1:-}" != update ]] || is_prod_stack_path "${2:-}" || setup_sh_defines "${link}/setup.sh" take_over_v03_data \
+        || die "The code of channel ${channel} is too old to take over a v0.3 stack. Name the other channel in LANCACHE_IMAGE_CHANNEL, or wait for its next release. The stack in $2 was not changed."
     print_ok "Continuing with ${link}/setup.sh (${new})"
     # What: the new setup.sh keeps the chosen channel
     # Why: its channel prompt is then skipped, not repeated
@@ -8890,6 +8924,110 @@ copy_stack_settings() {
     done
 }
 
+# What: true while an update moves a v0.3 stack
+# Why: its way back and its timers differ
+# From: Issue #1683 | PR #2044
+update_is_from_v03() {
+    [[ -n "${LANCACHE_UPDATE_FROM_INSTALL:-}" ]] && install_dir_is v0.3 "${LANCACHE_UPDATE_FROM_INSTALL}"
+}
+
+# What: fits .env $2, copied from v0.3 stack $1, to prod
+# Why: its data stays in the old dir; its ui kept domains
+# From: Issue #1683 | PR #2044
+adopt_v03_settings() {
+    local old_dir="$1" env_file="$2" keys key value volume name raw line
+    local -a domains=()
+    # What: a fixed tag of v0.3 is dropped
+    # Why: this code does not run those images
+    # From: Issue #1683 | PR #2044
+    value=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}" last only) || exit $?
+    if is_fixed_image_tag "${value}"; then
+        remove_env_key LANCACHE_IMAGE_TAG "${env_file}" || exit $?
+        print_warn "Dropped the image tag ${value} of the v0.3 stack; the channel picks the images."
+    fi
+    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${old_dir}" || exit $?
+    keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
+    while IFS= read -r key; do
+        value=$(get_env_var "${key}" "${env_file}" last only) || exit $?
+        if [[ -n "${value}" ]] && ! is_absolute_path "${value}"; then
+            value=$(realpath -m -- "${old_dir}/${value}") || exit $?
+            set_env_key "${key}" "${value}" "${env_file}" || exit $?
+        fi
+    done <<< "${keys}"
+    # What: own cache domains go to the .env
+    # Why: v0.3 kept them in a file no service reads now
+    # From: Issue #1683 | PR #2044
+    volume=$(compose_config_value "${old_dir}" "${old_dir}/.env" --volume ui-data) || exit $?
+    docker_volume_exists "${volume}" "the stack was not changed." || return 0
+    name=$(prod_env_default CDN_DOMAINS_FILE) || exit $?
+    raw=$(volume_file "${volume}" "${name##*/}") \
+        || die "Failed to read the own domains from Docker volume ${volume} (exit $?); the stack was not changed."
+    while IFS= read -r line; do
+        if [[ -z "${line}" || "${line}" = \#* ]] || list_has "${line}" "${domains[@]}"; then
+            continue
+        elif [[ "${line#.}" = *.* ]] && is_valid_dns_name "${line#.}"; then
+            domains+=("${line}")
+        else
+            print_warn "Own domain '${line}' of the old Admin UI is no valid name; it was not taken over."
+        fi
+    done <<< "${raw}"
+    (( ${#domains[@]} > 0 )) || return 0
+    set_env_key CDN_CUSTOM_DOMAINS "${domains[*]}" "${env_file}" || exit $?
+    print_ok "Took over own cache domains: ${domains[*]}"
+}
+
+# What: removes the containers of v0.3 stack $1, copies data
+# Why: today's stack has three of its volumes as dirs
+# From: Issue #1683 | PR #2044
+take_over_v03_data() {
+    local old_dir="$1" env_file="$2" rows volume key dir row held aside
+    local -a copies=()
+    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+    while read -r volume key; do
+        volume=$(compose_config_value "${old_dir}" "${old_dir}/.env" --volume "${volume}") || exit $?
+        dir=$(prod_state_dir_for_key "${key}" "${env_file}") || exit $?
+        copies+=("${volume}|${dir}")
+    done <<< "${rows}"
+    print_step "Taking over the data of the v0.3 stack in ${old_dir}"
+    ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_active "${AUTO_UPDATE_TIMER_UNIT}" \
+        || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" stop
+    remove_containers_of_dir "${old_dir}" || exit $?
+    for row in "${copies[@]}"; do
+        volume="${row%%|*}" dir="${row#*|}" held=""
+        docker_volume_exists "${volume}" "its data was not copied." || continue
+        [[ ! -d "${dir}" ]] || held=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?)."
+        if [[ -n "${held}" ]]; then
+            move_aside_into aside "${dir}" update
+            print_warn "${dir} held other data; it is now ${aside}"
+        fi
+        row=$(volume_dir "${volume}") || exit $?
+        copy_with_attributes "${row}" "${dir}"
+        print_ok "Copied ${volume} to ${dir}"
+    done
+}
+
+# What: removes the files that make dir $1 a v0.3 stack
+# Why: while they are there, an update starts from them
+# From: Issue #1683 | PR #2044
+retire_v03_stack() {
+    local old_dir="$1" bundle copy unit_dir
+    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+    rm -f -- "${old_dir:?}/docker-compose.yml" "${old_dir:?}/.env" "${old_dir:?}/.env.lock" || die "Failed to remove the old stack files in ${old_dir} (exit $?)."
+    unit_dir=$(channel_active_stack) || exit $?
+    write_lancache_host_services "${unit_dir}" start
+    # What: helper scripts go, but not those git tracks
+    # Why: the old checkout is removed as a whole later
+    # From: Issue #1683 | PR #2044
+    while IFS= read -r copy; do
+        [[ -f "${old_dir}/${copy}" ]] || continue
+        [[ ! -e "${old_dir}/.git" ]] || ! git -C "${old_dir}" ls-files --error-unmatch -- "${copy}" > /dev/null 2>&1 || continue
+        rm -f -- "${old_dir:?}/${copy:?}" || die "Failed to remove ${old_dir}/${copy} (exit $?)."
+        remove_empty_dirs_up "${old_dir}" "${copy%/*}"
+    done <<< "${bundle}"
+    remove_empty_dirs_up "${old_dir}" certs
+    print_ok "The stack now runs from ${unit_dir}; the Docker volumes of v0.3 were kept"
+}
+
 # What: update moves the stack to another channel's dir
 # Why: a channel change runs the code of the new channel
 # From: Issue #1683 | PR #1858
@@ -8902,18 +9040,22 @@ switch_channel_dir_and_resume() {
     # Why: the running stack owns them; a copy is redone
     # From: Issue #1683 | PR #1858
     remove_stack_settings "${dir}/${PROD_STACK_REL}" || exit $?
-    ensure_channel_checkout "${dir}" "${target}"
+    # What: the code this run came from is in place already
+    # Why: a v0.3 stack is moved by the code of its channel
+    # From: Issue #1683 | PR #2044
+    [[ "${SCRIPT_DIR}" -ef "${dir}" ]] || ensure_channel_checkout "${dir}" "${target}"
     copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}" "${_UPDATE_ENV_FILE}"
     # What: the copied .env names the new channel
     # Why: else the next update moves the stack back
     # From: Issue #1683 | PR #1858
     set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
+    ! install_dir_is v0.3 "${install_dir}" || adopt_v03_settings "${install_dir}" "${dir}/${PROD_STACK_REL}/.env"
     print_ok "Stack settings copied to ${dir}; continuing with its setup.sh"
     # What: the switch is undone by the link, not by git
     # Why: the old dir keeps its code; rollback starts it
     # From: Issue #1683 | PR #1858
-    export_update_resume_state "${dir}" "" ""
     export LANCACHE_UPDATE_SWITCHED_FROM="${repo_dir}" LANCACHE_UPDATE_FROM_INSTALL="${install_dir}"
+    export_update_resume_state "${dir}" "" ""
     [[ -n "${old}" ]] || print_ok "New channel dir ${dir}"
     # What: turns current for code that cannot do it itself
     # Why: v0.4.0 expects its caller to turn the link
@@ -8934,6 +9076,25 @@ update_code_plan() {
     fi
     _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
     require_one_code_choice "${_plan_channel}" ""
+    if install_dir_is v0.3 "${install_dir}"; then
+        # What: own compose files of the operator stop it
+        # Why: they name services that no longer exist
+        # From: Issue #1683 | PR #2044
+        for dir in "${CHANNEL_STACK_FILES[@]}"; do
+            [[ "${dir}" = .env || ! -e "${install_dir}/${dir}" ]] \
+                || die "${install_dir}/${dir} belongs to the v0.3 stack; its services have other names now. Move it away and run the update again; what is still needed goes into the new stack dir afterwards. Nothing was changed."
+        done
+        # What: a lost mount source of the old stack, too
+        # Why: the way back could not start that stack again
+        # From: Issue #1683 | PR #2044
+        head=$(compose_config_value "${install_dir}" "${_UPDATE_ENV_FILE}" '.services[].volumes[]? | select(.type == "bind") | .source') || exit $?
+        while IFS= read -r dir; do
+            [[ "${dir}" != "${install_dir}"/* || -e "${dir}" ]] \
+                || die "${dir} is missing; without it the v0.3 stack could not start again if the update fails. Put it back, for example with: git -C ${install_dir} checkout v0.3.2 -- ${dir#"${install_dir}"/}. Nothing was changed."
+        done <<< "${head}"
+        _plan_action=switch
+        return 0
+    fi
     require_usable_checkout "${_plan_repo}"
     tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
     # What: another channel's dir or the old root moves
@@ -9062,7 +9223,7 @@ export_update_resume_state() {
     # Why: its tick would start containers mid-update
     # From: Issue #1683 | PR #2044
     CONVERGENCE_TIMER_WAS_ACTIVE=0 CONVERGENCE_TIMER_WAS_ENABLED=0
-    if ! setup_sh_defines "${repo}/setup.sh" with_lock && host_unit_exists "${CONVERGE_TIMER_UNIT}" \
+    if { update_is_from_v03 || ! setup_sh_defines "${repo}/setup.sh" with_lock; } && host_unit_exists "${CONVERGE_TIMER_UNIT}" \
         && host_unit_active "${CONVERGE_TIMER_UNIT}"; then
         # What: stopped, but still enabled for the next boot
         # Why: v0.4.0 loses both values; it would stay off
@@ -9146,6 +9307,10 @@ stack_container_drift() {
 # From: Issue #1683 | PR #2021
 update_pending_reasons() {
     local install_dir="$1" code_action="$2" edited tag want have repo_root plain
+    if install_dir_is v0.3 "${install_dir}"; then
+        printf 'the stack is from v0.3\n'
+        return 0
+    fi
     [[ "${code_action}" = stay ]] || printf 'the code moves (%s)\n' "${code_action}"
     if install_dir_is prod "${install_dir}"; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
@@ -9181,7 +9346,7 @@ perform_stack_update_flow() {
     # What: new key names join before the first compose call
     # Why: after git pull the new compose needs them at once
     # From: Issue #1683 | PR #1912
-    env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
+    install_dir_is v0.3 "${install_dir}" || env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
         update_resume_handoff
     else
@@ -9241,10 +9406,12 @@ perform_stack_update_flow() {
     complete_env_and_pull "${install_dir}" "${SETTINGS_NEW}" "then rerun setup.sh update."
     apply_settings_change "${install_dir}" rollback_stack_update "${install_dir}"
 
+    ! update_is_from_v03 || take_over_v03_data "${LANCACHE_UPDATE_FROM_INSTALL}" "${_UPDATE_ENV_FILE}"
     turn_current_when_ready
     start_changed_stack "${install_dir}" \
         "Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying." \
         "The update failed its health gate, and the rollback to the pre-update backup failed too."
+    ! update_is_from_v03 || retire_v03_stack "${LANCACHE_UPDATE_FROM_INSTALL}"
     retire_old_settings "${install_dir}" "${_UPDATE_ENV_FILE}" || exit $?
 
     local legacy_ca_root
@@ -9270,20 +9437,27 @@ perform_stack_update_flow() {
 # Why: a failed health check rolls back to the backup
 # From: Issue #1683 | PR #1858
 cmd_update() {
-    local install_dir env_file channel tag
-    open_stack install_dir env_file "${1:-}" primary
+    local install_dir env_file channel="" tag dir=""
+    open_stack install_dir env_file "${1:-}" primary v0.3
     # What: after a code move an early stop rolls back
     # Why: a tick would start new code on the old settings
     # From: Issue #1683 | PR #2017
     [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 || -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]] \
         || roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     with_lock "${RUN_LOCK}"
-    # What: a lone setup.sh first fetches its channel code
-    # Why: it has no compose file of its own
-    # From: Issue #1683 | PR #1997
-    if [[ ! -f "${PROD_COMPOSE}" ]]; then
+    if [[ ! -f "${PROD_COMPOSE}" ]] || install_dir_is v0.3 "${install_dir}"; then
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
-        tag=$(stack_image_tag "${env_file}") || exit $?
+        dir=$(channel_code_dir "${channel}") || exit $?
+    fi
+    # What: a lone setup.sh first fetches its channel code
+    # Why: it has no compose file; v0.3 moves in that dir
+    # From: Issue #1683 | PR #2044
+    if [[ -n "${channel}" && ! "${SCRIPT_DIR}" -ef "${dir}" ]]; then
+        # What: the tag of a v0.3 stack does not count
+        # Why: it names code that cannot do this update
+        # From: Issue #1683 | PR #2044
+        tag=""
+        ! is_prod_stack_path "${install_dir}" || tag=$(stack_image_tag "${env_file}") || exit $?
         if is_fixed_image_tag "${tag}"; then
             export LANCACHE_IMAGE_TAG="${tag}"
         fi
