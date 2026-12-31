@@ -366,8 +366,9 @@ the Admin UI over its REST socket `CACHEHAMSTER_SOCKET` (`ui::hamster`).
 ## setup.sh
 
 Commands of the dispatcher: `install`, `install-requirements` (aliases
-`install-requirements-primary`, `install-requirements-secondary`; `install`
-and `secondary` run it on their own), `list-prompts`, `update`,
+`install-requirements-primary`, `install-requirements-secondary`; every command
+for operators that needs root installs missing programs at its start; `install`,
+`secondary` and `update` also install a missing Docker), `list-prompts`, `update`,
 `auto-update`, `update-ip`, `configure-upstream-dns`, `debug`, `compose`,
 `create-logs-for-issue`, `secondary`, `backup`, `restore`,
 `reset-to-last-known-good-config` and `reset-sign-in`. Internal commands,
@@ -391,8 +392,8 @@ not in the usage text: `prepare-update`, `converge-reconcile`,
   `.env.local` sets one of the three keys, it stops before the question and
   changes nothing, because that file wins.
 - `backup` and `restore` cover the persistent state; `reset-to-last-known-good-config
-  <service>` restores a DNS zone snapshot (`ui zone-rollback`) or a Kea
-  snapshot.
+  <service>` restores a stack state, a DNS zone snapshot (`ui zone-rollback`) or
+  a Kea snapshot (`dhcp kea-rollback`).
 
 ## Validation
 

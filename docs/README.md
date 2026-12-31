@@ -277,7 +277,9 @@ router as the DHCP server; only one DHCP server may be active on a LAN.
   edits subnets, options, static reservations and leases through the HTTP
   control API of kea-dhcp4.
 - Kea listens only on the network card set in `DHCP_PROXY_INTERFACE`
-  (one or more names). The Admin UI mode form refuses `kea` without it.
+  (one or more names). `setup.sh install` asks for it and offers the card of the
+  HTTP IP; the Admin UI mode form refuses `kea` without it. `setup.sh update`
+  warns when a stack runs `kea` without a card: Kea then answers no client.
 
 **Activation preflight.** Before the stack starts, `setup.sh`
 (`run_kea_dhcp_activation_preflight`) runs one DHCP probe in the `dhcp`
@@ -481,9 +483,10 @@ not reachable:
 - `stack` lists the stack states and restores one through `lancache-ng
   system snapshot` in the `ui` container. It needs the ui process; the
   Admin UI page may be unreachable.
-- `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and
-  applies the chosen one through the HTTP control API of kea-dhcp4 (`config-test`,
-  `config-set`, `config-write`).
+- `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and applies
+  the chosen one through `lancache-ng dhcp kea-rollback` in the `dhcp` container.
+  It keeps the running configuration as a snapshot first. It needs the `dhcp`
+  container, not the Admin UI.
 - `dns` runs the rollback through `lancache-ng ui` in the `ui` container.
   PowerDNS keeps snapshots per zone, so `<zone>` is required; without it the
   command lists the zones that have snapshots.
@@ -528,11 +531,21 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
   When the channel changes, `update` moves the stack to the other directory and
   copies `deploy/prod/.env`, `.env.local` and a compose override along. A
   failed move points `current` back, restores the pre-update backup and removes
-  the copied files from the new directory.
-- `backup` and `restore` check that the required archive tools exist. On an
-  `apt-get` system a missing `tar` or `rsync` is installed first. `restore`
-  also needs `openssl`, because converging an incomplete `.env` can generate
-  missing service secrets.
+  the copied files from the new directory. `install`, `update` and `secondary`
+  turn `current` only once the new settings are complete, right before the
+  start; a run that ends earlier leaves it, the code and the settings as they
+  were.
+- The code beside a stack works on that stack. A `setup.sh` fetched alone or run
+  from another checkout hands each command for an existing stack to the
+  `setup.sh` in its code directory and says so. Three cases stay with the
+  `setup.sh` that was called: `install`, `secondary`, and an `update` with
+  `LANCACHE_SETUP_GIT_REF`. A stack of v0.3 has no code directory of its own;
+  `update` fetches one.
+- `backup`, `restore`, `update` and every other command for operators that needs
+  root installs the missing programs once at its start, through `apt-get`,
+  `dnf`, `yum`, `pacman` or `apk`. `backup` and `restore` also run without
+  network when only programs are missing that they do not need; `setup.sh` then
+  names them in a warning.
 
 ### 7.2 Backup modes
 
@@ -585,17 +598,23 @@ touches the running stack or any file.
 `restore` restores what the archive captured, including the shape `.env` had at
 backup time. After restoring files and volumes it:
 
-1. migrates an archived quickstart install into `deploy/prod` (the migration
-   `update` performs);
-2. converges `.env` through the path `update` uses (`migrate_env_for_update`,
+1. converges `.env` through the path `update` uses (`migrate_env_for_update`,
    then `validate_compose_config`);
-3. starts the stack if it ran before the restore.
+2. starts the stack if it ran before the restore.
 
-For the backup of a secondary, step 2 only validates; the migration is for
+For the backup of a secondary, step 1 only validates; the migration is for
 primaries.
 
 Further behavior:
 
+- A `.env` at the target that cannot be read, for example with a quote that does
+  not end in its line, stops each command that needs it before any change; `debug`
+  and `create-logs-for-issue` go on. The message names file, line and key: correct
+  that line, or move the file away and run `restore`. Without a `.env`, `restore`
+  removes the containers of that directory itself; volumes stay.
+- A backup of a v0.3 stack is restored as it was, without `[install-dir]` into
+  the directory it came from. `setup.sh update <that directory>` then brings it
+  to the current version.
 - An already converged backup is a no-op for the convergence; existing matching
   values are not rewritten.
 - An already valid `LANCACHE_IMAGE_TAG` (`sha-*` or `vX.Y.Z`) is kept as
@@ -633,10 +652,14 @@ sudo /opt/lancache-ng/nightly/setup.sh install-requirements
 sudo /opt/lancache-ng/nightly/setup.sh restore <backup archive> /opt/lancache-ng/nightly/deploy/prod
 ```
 
+Without the second argument, the setup.sh of a channel dir restores into its
+own `deploy/prod`. Any other setup.sh refuses before it changes anything and
+names these steps.
+
 The stack stays stopped. With systemd or OpenRC, `restore` writes the host
 services, enables them for the next boot and prints the commands that start the
-stack now. For a v0.3 backup, clone the code to `/opt/lancache-ng` and restore
-into `/opt/lancache-ng`.
+stack now. For a v0.3 backup these steps are the same, but `restore` writes no
+host services; run `setup.sh update <directory of the v0.3 stack>` after it.
 
 ### 7.5 Roll back after a failed update
 

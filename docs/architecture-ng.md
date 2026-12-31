@@ -242,7 +242,7 @@ outside the state root keeps its settings in `deploy/prod`.
 images are pulled, the old containers (found by their Compose working dir
 label) stop and keep their dns container as `<name>-old`, the new one starts;
 on success the old containers go, on failure the old one starts again
-(`old_secondary_act`, `secondary_start_failed`). Old files and volumes stay.
+(`old_secondary_act`, `secondary_go_back`). Old files and volumes stay.
 
 The primary's watchdog is the one watcher of all secondaries
 (`watchdog::secondaries`, `dns::watch_round`). A secondary's lancache-dns

@@ -718,7 +718,7 @@ With a real primary and at least one real secondary on another host
 | removal | remove a secondary in the Admin UI | it no longer appears on the dashboard; the others keep working |
 | monitoring | two secondaries on other hosts; delete one zone on the first, stop the second, keep a zone on the first that the primary removed | the Admin UI secondary health and the watchdog alarm name the first secondary with the missing and the extra zone, report the second as unreachable, and keep checking the first |
 | same-host guard | `setup.sh secondary --name lancache-ng` on a primary host | the command stops; the primary keeps running unchanged |
-| update | `setup.sh update` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
+| update | `setup.sh secondary --name <name> --rotate` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
 | update from 0.3.x | a secondary of v0.3.x (bound to its primary over NATS) after the primary was updated | `setup.sh` leads the operator through the migration; the secondary ends with every zone of the primary |
 | own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both DNS IPs of the secondary answer its names with the AD flag, without an NTA for the ending |
 
@@ -772,8 +772,8 @@ and reads its Docker health each round (`CHECK_INTERVAL`).
   Admin UI statistics show no new traffic.
 - Silent log loss: when logs arrive but no file is written, the watchdog
   reports a finding (`log_writing`). Live check: make the log root unwritable
-  for syslog-ng and confirm the finding. `setup.sh` pre-creates and chowns the
-  log root on a fresh install.
+  for syslog-ng and confirm the finding. Docker creates the log root at the
+  first start; syslog-ng runs as root and creates one directory per service.
 
 ### 10.9 Resource release
 
@@ -804,9 +804,45 @@ and the service is not stopped by the user; `NTP_UPSTREAM_SERVERS` and
 
 ### 10.11 `setup.sh update`
 
-A `setup.sh` without its channel code next to it (fetched alone) first clones
-that channel and continues with the channel's `setup.sh`, so a v0.3 quickstart
-install is migrated. `setup.sh update` (`cmd_update`, `perform_stack_update_flow`) captures a health
+A `setup.sh` that is not the one beside the stack, fetched alone or from another
+checkout, hands the command to that one (`hand_to_stack_code`). Only a stack
+without a `setup.sh` of its own that can run compose (v0.3) is moved by the code
+of its channel, which is cloned first. Check on a host with the previous
+release, once with the same channel and once with another one:
+
+- `curl … | sudo bash -s -- update` names the `setup.sh` of the stack, ends with
+  exit 0 and keeps the secrets;
+- new code whose start fails: the old release runs again, `current`, code and
+  timer are as before, only the settings files from before are there, and the
+  next `update` with working code ends with exit 0;
+- `setup.sh install` over the stack, once for the same and once for another
+  channel, ended with "Overwrite?" no: `current`, the code of both channels and
+  `.env` are unchanged.
+
+When a release is merged into `master` and its images are not published yet, run
+`curl … | sudo bash -s -- install` on a new host: it installs the previous
+release with its code, ends, and leaves the checkout on `master`; after the
+images are out, `setup.sh update` brings it to the new release.
+
+A stack of v0.3 (compose file and `.env` in the install directory itself) moves
+into the channel directory by the same steps as a channel switch
+(`switch_channel_dir_and_resume`). On top of them `adopt_v03_settings` fits the
+copied `.env`, `take_over_v03_data` copies three volumes into their directories
+after the old containers are gone, and `retire_v03_stack` removes the old stack
+files once the new stack is healthy. Check it on a host installed with the
+release v0.3.x, with a password, a LAN record, an own cache domain and HTTPS:
+
+- `curl … | sudo bash -s -- update` ends with exit 0; the old password signs in,
+  the record and the own domain resolve, the CA file has the same checksum;
+- a used port 123 on the LAN IP makes the start fail: the old stack runs again
+  with all its containers, `.env` and compose file are unchanged, the old timer
+  is active;
+- the same after a TERM while the data is copied;
+- after `kill -9` at that point a second `update` ends with exit 0;
+- a `.env.local` or a compose override in the old directory stops the update
+  before any change.
+
+`setup.sh update` (`cmd_update`, `perform_stack_update_flow`) captures a health
 baseline, takes a config backup, pulls the checkout and continues on the pulled
 `setup.sh` (`update_repo_and_resume`), migrates `.env`
 (`migrate_env_for_update`), pulls the images and applies the update service by
@@ -933,11 +969,15 @@ before (or has no baseline) and is unhealthy now.
   `roll_back_if_stopped`, `with_lock`), and a restore from a damaged
   archive have no CI check: a ci.bats test is new test code and needs
   maintainer ACK (AG-CODE-010). Manual check: press Ctrl-C while `setup.sh
-  update` verifies the new stack; the old stack runs again, `.env` and
-  `current` are as before. Start `setup.sh backup` while an update runs; it
-  ends with `/run/lancache-ng.lock is held by: update` and changes nothing; the
-  convergence timer stays on, and its tick skips. Run
-  `setup.sh restore` with a cut-off archive; the stack keeps running.
+  update` pulls the images; the old stack runs, `.env` and `current` are as
+  before. Press it once `setup.sh update` starts the new services; the new
+  state stays, and the convergence timer finishes it within 5 minutes. Press
+  it while `setup.sh update-ip` or `secondary --rotate` starts the services;
+  the state from before runs again. Start `setup.sh backup` while an update
+  runs; it ends with `/run/lancache-ng.lock is held by: update` and changes
+  nothing; the convergence timer stays on, and its tick skips. Switch the
+  channel to one whose `dns` image does not start; the old channel's stack runs
+  again. Run `setup.sh restore` with a cut-off archive; the stack keeps running.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
   (`DHCP_SUBNET_START`, `DHCP_RELAY_LOCAL_ADDR` in `migrate_env_for_update`
   and the wizard): section 10.3, row "Empty anchor", is live only.
