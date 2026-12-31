@@ -5824,7 +5824,7 @@ volume_file() {
 lancache_promote_lock_held() {
     local lock_ref="$1" out
     out=$(git -C "${LOCK_REPO:-${SCRIPT_DIR}}" ls-remote origin "${lock_ref}") \
-        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
+        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to ${FIXED_TAG_TEXT} otherwise."
     [[ -n "${out}" ]]
 }
 
@@ -5883,8 +5883,8 @@ To proceed, choose one of these options:
   1. Check the network access to the registry, then run setup.sh again.
 
   2. Pin to a specific release version or commit (immutable):
-     LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
-     LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+     LANCACHE_IMAGE_TAG=<tag> ./setup.sh install
+     <tag>: ${FIXED_TAG_TEXT}
 
   3. Use the '${testing}' channel (experimental, may break, not for production):
      LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install
