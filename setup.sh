@@ -6908,8 +6908,12 @@ compose_volume_names() {
 # Why: every kept copy has the owner, mode and time of $1
 # From: Issue #1683 | PR #2017
 copy_with_attributes() {
-    local parent
+    local parent left checked=0
     local -a copy
+    if [[ "$1" = --checked ]]; then
+        checked=1
+        shift
+    fi
     # What: --content copies one file, through any link
     # Why: a .bak must hold the content, not a link to it
     # From: Issue #1683 | PR #2017
@@ -6925,6 +6929,13 @@ copy_with_attributes() {
         copy=(rsync -aH --numeric-ids "$1" "$2")
     fi
     "${copy[@]}" || die "Failed to copy $1 to $2 (exit $?).${3:+ $3}"
+    # What: --checked: rsync compares both sides by checksum
+    # Why: exit 0 does not tell what the disk holds
+    # From: Issue #1683 | PR #2044
+    [[ "${checked}" = 1 ]] || return 0
+    left=$("${copy[@]}" --checksum --dry-run --itemize-changes --delete) \
+        || die "Failed to compare $1 with its copy $2 (exit $?).${3:+ $3}"
+    [[ -z "${left}" ]] || die "The copy $2 differs from $1:"$'\n'"${left}${3:+$'\n'$3}"
 }
 
 # What: archives named volumes; cache volume only in full
@@ -9113,7 +9124,7 @@ take_over_v03_data() {
             print_warn "${dir} held other data; it is now ${aside}"
         fi
         row=$(volume_dir "${volume}") || exit $?
-        copy_with_attributes "${row}" "${dir}"
+        copy_with_attributes --checked "${row}" "${dir}" "The Docker volume ${volume} is unchanged."
         print_ok "Copied ${volume} to ${dir}"
     done
 }
