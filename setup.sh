@@ -810,18 +810,6 @@ die_quickstart_too_old() {
     die "$1 is from v0.3 or older. Bring that install to v0.4.0 first: curl -fsSL https://raw.githubusercontent.com/${LANCACHE_REPO_SLUG}/v0.4.0/setup.sh | sudo LANCACHE_SETUP_GIT_REF=v0.4.0 bash -s -- update; then run this command again. $2"
 }
 
-# What: dies when dir $2 is a secondary; $1 = command
-# Why: primary-only commands would rewrite a secondary
-# From: Issue #1683 | PR #2017
-require_primary_dir() {
-    local what="$1" dir="$2" name
-    ! install_dir_is quickstart "${dir}" || die_quickstart_too_old "The install in ${dir}" "Nothing was changed."
-    if install_dir_is secondary "${dir}"; then
-        name=$(secondary_name_of "${dir}") || name="<name>"
-        die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
-    fi
-}
-
 # What: function $1 (empty: none) runs when this shell exits
 # Why: a subshell opens its own frame, never its parent's
 # From: Issue #1683 | PR #2017
@@ -3473,27 +3461,6 @@ install_state_root() {
     fi
     legacy_root=$(legacy_state_path) || exit $?
     legacy_dir_or_default "${legacy_root}" "${state}"
-}
-
-# What: the one env file and the state root of a stack
-# Why: backup and the log bundle resolve the same two
-# From: Issue #1683 | PR #2017
-stack_env_context() {
-    local install_dir="$1"
-    local -n _env_ref="$2" _state_ref="$3"
-    _env_ref=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    _state_ref=$(install_state_root "${install_dir}" "${_env_ref}") \
-        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
-}
-
-# What: the resolved stack dir; dies without a compose file
-# Why: backup and the log bundle share the stack lookup
-# From: Issue #1683 | PR #1858
-resolve_stack_dir_checked() {
-    local dir
-    dir=$(resolve_stack_dir "$1") || exit $?
-    [[ -f "${dir}/docker-compose.yml" ]] || die_no_stack_found "${dir}"
-    printf '%s\n' "${dir}"
 }
 
 # What: the settings dir of a secondary with stack dir $1
@@ -6734,11 +6701,11 @@ tool_usable() {
 # From: Issue #1683 | PR #1858
 backup_manifest() {
     local install_dir="$1" mode="$2"
-    local env_file="" state_dir=""
-    local cache_dir keys key dir sub copy settings legacy_dir
+    local env_file state_dir cache_dir keys key dir sub copy settings legacy_dir
     local -a files=()
     settings=$(stack_settings_dir "${install_dir}") || exit $?
-    stack_env_context "${install_dir}" env_file state_dir
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    state_dir=$(install_state_root "${install_dir}" "${env_file}") || die "Cannot resolve the state root of ${install_dir} (exit $?)."
     cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
 
     # What: lists the operator files, also the absent ones
@@ -6792,19 +6759,31 @@ die_no_stack_found() {
     die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
 }
 
-# What: prints the stack's env file; dies when it is absent
-# Why: a command without settings would act on defaults
-# From: Issue #1683 | PR #1858
-require_stack_env_file() {
-    local install_dir env_file
-    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
-    if [[ "${2:-}" = write ]]; then
-        env_file=$(writable_env_file "${install_dir}") || exit $?
-    else
-        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+# What: stack dir $3 and its .env into variables $1 and $2
+# Why: words: primary only; write: may change; noenv: ok
+# From: Issue #1683 | PR #2044
+open_stack() {
+    local -n _os_dir="$1" _os_env="$2"
+    local name
+    _os_dir=$(resolve_stack_dir "${3:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    shift 3
+    [[ -f "${_os_dir}/docker-compose.yml" ]] || die_no_stack_found "${_os_dir}"
+    # What: primary: dies on a secondary or an old install
+    # Why: primary-only commands would rewrite a secondary
+    # From: Issue #1683 | PR #2017
+    if list_has primary "$@"; then
+        ! install_dir_is quickstart "${_os_dir}" || die_quickstart_too_old "The install in ${_os_dir}" "Nothing was changed."
+        if install_dir_is secondary "${_os_dir}"; then
+            name=$(secondary_name_of "${_os_dir}") || name="<name>"
+            die "${_os_dir} is a secondary DNS node; setup.sh ${setup_command} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
+        fi
     fi
-    require_env_file "${install_dir}" "${env_file}"
-    printf '%s\n' "${env_file}"
+    if list_has write "$@"; then
+        _os_env=$(writable_env_file "${_os_dir}") || exit $?
+    else
+        _os_env=$(runtime_env_file_for_install_dir "${_os_dir}") || exit $?
+    fi
+    list_has noenv "$@" || require_env_file "${_os_dir}" "${_os_env}"
 }
 
 # What: dies unless env file $2 of stack dir $1 exists
@@ -7230,19 +7209,14 @@ cmd_backup() (
     mode="config"
     [[ "${OPT["last"]:-}" != --full ]] || mode="full"
     backup_root="${OPT["--dest"]:-${BACKUP_ROOT}}"
-    install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
     # What: true when an outer run holds the lock already
     # Why: a backup inside an update leaves its steps to it
     # From: Issue #1683 | PR #2017
     backup_in_update=0
     ! holds_lock "${RUN_LOCK}" || backup_in_update=1
     with_lock "${RUN_LOCK}"
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+    open_stack install_dir env_file "${1:-}"
     backup_root=$(realpath -m "${backup_root}") || exit $?
-    # What: stops unless the stack's .env exists
-    # Why: a backup without settings restores no stack
-    # From: Issue #1683 | PR #2017
-    require_stack_env_file "${install_dir}" > /dev/null
 
     stack_stopped=0
     stack_was_running=0
@@ -7274,7 +7248,6 @@ cmd_backup() (
     # Why: in an update or migration, the update has checked
     # From: Issue #1683 | PR #2020
     if [[ "${backup_in_update}" != 1 ]] && compose_stack_available "${install_dir}"; then
-        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
         project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
         guard_project_is_own backup "${install_dir}" "${project}"
     fi
@@ -9232,7 +9205,6 @@ update_pending_reasons() {
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
     local install_dir="$1" env_file joined repo_root unit_dir
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
     # What: the same host check and tools as an install
     # Why: an old host may lack what the new code needs
     # From: Issue #1683 | PR #2044
@@ -9332,12 +9304,8 @@ perform_stack_update_flow() {
 # Why: a failed health check rolls back to the backup
 # From: Issue #1683 | PR #1858
 cmd_update() {
-    local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
-    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
-    # What: update refuses a secondary dir, before the lock
-    # Why: it would migrate the secondary into a primary
-    # From: Issue #1683 | PR #2017
-    require_primary_dir update "${install_dir}"
+    local install_dir env_file channel tag
+    open_stack install_dir env_file "${1:-}" primary
     # What: after a code move an early stop rolls back
     # Why: a tick would start new code on the old settings
     # From: Issue #1683 | PR #2017
@@ -9348,9 +9316,6 @@ cmd_update() {
     # Why: it has no compose file of its own
     # From: Issue #1683
     if [[ ! -f "${PROD_COMPOSE}" ]]; then
-        local env_file channel tag
-        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-        require_env_file "${install_dir}" "${env_file}"
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
         tag=$(stack_image_tag "${env_file}") || exit $?
         if is_fixed_image_tag "${tag}"; then
@@ -9368,9 +9333,8 @@ cmd_update() {
 cmd_compose() {
     local install_dir env_file
     [[ $# -ge 1 ]] || die "Usage: setup.sh compose <install-dir> <compose args>"
-    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+    open_stack install_dir env_file "$1" noenv
     shift
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     local -a up_args=()
     # What: a bare "up" goes through stack_up
     # Why: a service the operator names is started as asked
@@ -9633,13 +9597,9 @@ lancache_auto_update_should_proceed() {
 # Why: an unchanged channel must not restart the stack
 # From: Issue #1683 | PR #1858
 cmd_auto_update() {
-    local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
-    local env_file auto_update_enabled current_channel current_tag="" deployed_tag="" decision
+    local install_dir env_file auto_update_enabled current_channel current_tag="" deployed_tag="" decision
     local fixed_tag kind
-
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    require_primary_dir auto-update "${install_dir}"
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    open_stack install_dir env_file "${1:-}" primary
 
     # What: re-checks AUTO_UPDATE_ENABLED before acting
     # Why: a timer may stay enabled after .env is edited
@@ -9925,8 +9885,7 @@ show_stack_state() {
 # From: Issue #1683 | PR #1858
 cmd_debug() {
     local install_dir env_file log_lines
-    install_dir=$(resolve_stack_dir_checked "${1:-${DEFAULT_INSTALL_DIR}}") || exit $?
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    open_stack install_dir env_file "${1:-}" noenv
     log_lines=$(prod_env_default SETUP_STATUS_LOG_LINES) || exit $?
     show_stack_state "${install_dir}" "${env_file}" "${log_lines}"
 }
@@ -10160,12 +10119,10 @@ logbundle_host_path_listing() {
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
 cmd_create_logs_for_issue() (
-    local install_dir dest_root dest
-    install_dir=$(resolve_stack_dir_checked "${1:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    local install_dir env_file state_dir dest_root dest
+    open_stack install_dir env_file "${1:-}" noenv
+    state_dir=$(install_state_root "${install_dir}" "${env_file}") || die "Cannot resolve the state root of ${install_dir} (exit $?)."
     dest_root=$(realpath -m "${OPT["--dest"]:-${BACKUP_ROOT}}") || exit $?
-
-    local env_file="" state_dir=""
-    stack_env_context "${install_dir}" env_file state_dir
 
     local -a env_files=("${env_file}")
     [[ ! -f "${env_file}.local" ]] || env_files+=("${env_file}.local")
@@ -10333,12 +10290,6 @@ cmd_reset_to_last_known_good_config() {
         install_dir="${rest[0]}"
         rest=("${rest[@]:1}")
     fi
-    # What: normalizes install-dir to an absolute path
-    # Why: a relative path would double env_file's path
-    # From: Issue #1683 | PR #1858
-    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
-    require_primary_dir reset-to-last-known-good-config "${install_dir}"
-
     # What: then zone and snapshot (DNS) or snapshot (Kea)
     # Why: DNS snapshots are per zone; Kea has one file
     # From: Issue #1683 | PR #2017
@@ -10362,7 +10313,7 @@ cmd_reset_to_last_known_good_config() {
     # From: Issue #1683 | PR #2044
     local env_file ui_svc dhcp_svc what entries body kea_host any_ip
     local -a run=()
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+    open_stack install_dir env_file "${install_dir}" primary
     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
     case "${service}" in
         stack)
@@ -10635,9 +10586,7 @@ cmd_reset_sign_in() {
     # Why: no hash and no opt-out stop the ui (fail closed)
     # From: Issue #1683 | PR #2020
     local -a changes=(UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true)
-    install_dir=$(resolve_stack_dir "${1:-${DEFAULT_INSTALL_DIR}}") || exit $?
-    require_primary_dir reset-sign-in "${install_dir}"
-    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
+    open_stack install_dir env_file "${1:-}" primary write
     require_env_changes_apply "${env_file}" "${changes[@]}"
     print_warn "This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI."
     confirm_unless_yes "${assume_yes}" "Turn the Admin UI sign-in off now?"
@@ -10651,20 +10600,13 @@ cmd_reset_sign_in() {
 # Why: a new LAN address must not need a new install
 # From: Issue #1683 | PR #1858
 cmd_update_ip() {
-    local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
-
-    print_title_box "Reconfigure IPs"
-
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    require_primary_dir update-ip "${install_dir}"
-
-    print_step "Reading current configuration"
-
     # What: only the runtime .env holds IPs; compose derives
     # Why: dns gets its IPs from IP_HTTP and IP_HTTPS
     # From: Issue #1683 | PR #1858
-    local deploy_env
-    deploy_env=$(require_stack_env_file "${install_dir}" write) || exit $?
+    local install_dir deploy_env
+    print_title_box "Reconfigure IPs"
+    open_stack install_dir deploy_env "${1:-}" primary write
+    print_step "Reading current configuration"
 
     local current_ip_http current_ip_https
     local -A new_ips=([IP_HTTPS]="")
@@ -10806,21 +10748,16 @@ print_upstream_block() {
 # Why: set, change or remove it without a reinstall
 # From: Issue #1918 | PR #1858
 cmd_configure_upstream_dns() {
-    local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
-
+    local install_dir env_file
     print_title_box "External DNS server"
-
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    require_primary_dir configure-upstream-dns "${install_dir}"
-
+    open_stack install_dir env_file "${1:-}" primary write
     print_step "Reading current configuration"
 
-    local env_file ip_http ip_https lan extra_lan
+    local ip_http ip_https lan extra_lan
     local -a lan_zones
     local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" key
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES
     local -a changes=()
-    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
     old_zones=$(dns_forward_zones_form "${old_zones}") || exit $?
