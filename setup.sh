@@ -8259,12 +8259,11 @@ rollback_stack_update() {
                 || { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
             print_warn "LANCACHE_IMAGE_CHANNEL is ${old_channel} again; set it anew and run update to retry the switch"
         fi
-        # What: old stack must be healthy before success
-        # Why: no success message while containers are down
-        # From: Issue #1683 | PR #1991
-        local restored_env STACK_SETUP_SH="${code}/setup.sh"
-        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
-        if ! wait_for_whole_stack "${install_dir}" "${restored_env}"; then
+        # What: the old stack starts and must become healthy
+        # Why: after a channel switch restore starts nothing
+        # From: Issue #1683 | PR #2044
+        local STACK_SETUP_SH="${code}/setup.sh"
+        if ! ( compose_stack_start "${install_dir}" 1 ); then
             print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
             return 1
         fi
