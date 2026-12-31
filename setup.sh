@@ -322,13 +322,13 @@ print_error(){ print_marked '0;31' ✗ "$*" >&2; }
 print_skip() { print_marked '0;33' ↷ "SKIP: $*" >&2; }
 die()        { print_error "$*"; exit 1; }
 
-# What: prints a rule of $1 frame characters
+# What: prints a rule of $1 characters
 # Why: tr works on bytes and cannot repeat such a character
 # From: Issue #1683 | PR #2017
 rule_line() {
     local rule
     printf -v rule '%*s' "$1" ''
-    printf '%s\n' "${rule// /${2:-═}}"
+    printf '%s\n' "${rule// /═}"
 }
 
 # What: prints "LanCache-NG — $1" in a frame; $1 is ASCII
@@ -349,6 +349,22 @@ print_title_box() {
 # From: Issue #1683
 print_heading() {
     printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
+}
+
+# What: title $1, then lines "name: value"; empty ones not
+# Why: one width and one indent for every such block
+# From: Issue #1683 | PR #2044
+print_values() {
+    local width=0 i
+    local -a pairs=("${@:2}")
+    for (( i = 0; i < ${#pairs[@]}; i += 2 )); do
+        [[ -z "${pairs[i + 1]}" || "${#pairs[i]}" -le "${width}" ]] || width=${#pairs[i]}
+    done
+    [[ -z "$1" ]] || print_heading "$1"
+    for (( i = 0; i < ${#pairs[@]}; i += 2 )); do
+        [[ -z "${pairs[i + 1]}" ]] || printf '    %-*s  %s\n' "$((width + 1))" "${pairs[i]}:" "${pairs[i + 1]}"
+    done
+    printf '\n'
 }
 
 # What: result text $2 in colour $1 between green rules
@@ -4608,9 +4624,7 @@ ensure_ui_password_hash() {
     # Why: .env holds only the hash; it cannot be read back
     # From: Issue #1683
     printf "\n"
-    print_ok "Credentials:"
-    printf '    User:     %s%s%s\n' "${BOLD}" "${user}" "${RESET}"
-    printf '    Password: %s%s%s\n' "${BOLD}" "${password}" "${RESET}"
+    print_values "Credentials" "User" "${user}" "Password" "${password}"
     print_warn "Note the password now; only its hash is stored in ${env_file}"
     printf "\n"
 }
@@ -10629,15 +10643,6 @@ cmd_reset_sign_in() {
     print_ok "Admin UI sign-in is off. Set a new user name and password under General, Sign-in."
 }
 
-# What: the HTTP and HTTPS IP as a block, under title $1
-# Why: the operator compares the old and the new values
-# From: Issue #1683
-print_ip_block() {
-    print_heading "$1"
-    printf "    HTTP IP:     %s\n" "$2"
-    printf "    HTTPS IP:    %s\n\n" "$3"
-}
-
 # What: reconfigures IPs of an existing install
 # Why: a new LAN address must not need a new install
 # From: Issue #1683 | PR #1858
@@ -10673,7 +10678,7 @@ cmd_update_ip() {
     current_dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${deploy_env}") || exit $?
 
     printf "\n"
-    print_ip_block "Current configuration" "${current_ip_http}" "${current_ip_https}"
+    print_values "Current configuration" "HTTP IP" "${current_ip_http:-none}" "HTTPS IP" "${current_ip_https:-none}"
 
     print_step "Prompt for new IPs"
 
@@ -10700,7 +10705,7 @@ cmd_update_ip() {
         "${install_dir}" "${deploy_env}" "UI_BIND_IP=${new_ui_bind_ip}"
 
     printf "\n"
-    print_ip_block "New configuration" "${new_ips[IP_HTTP]}" "${new_ips[IP_HTTPS]}"
+    print_values "New configuration" "HTTP IP" "${new_ips[IP_HTTP]}" "HTTPS IP" "${new_ips[IP_HTTPS]:-none}"
 
     local -a changes=("IP_HTTP=${new_ips[IP_HTTP]}" "IP_HTTPS=${new_ips[IP_HTTPS]}")
     # What: empties UI_BIND_IP while it equals the old IP
@@ -10789,11 +10794,8 @@ _dns_upstream_conf_round() {
 print_upstream_block() {
     local reverse=off
     [[ "$5" != 1 ]] || reverse=on
-    print_heading "$1"
-    printf "    DNS servers:        %s\n" "${2:-none (LanCache-NG resolves names itself)}"
-    printf "    Forwarded domains:  %s\n" "${3:-all}"
-    printf "    No DNSSEC:          %s\n" "${4:-none}"
-    printf "    Local PTR zones:    %s\n\n" "${reverse}"
+    print_values "$1" "DNS servers" "${2:-none (LanCache-NG resolves names itself)}" "Forwarded domains" "${3:-all}" \
+        "No DNSSEC" "${4:-none}" "Local PTR zones" "${reverse}"
 }
 
 # What: shows and changes the upstream DNS of an install
@@ -11857,7 +11859,7 @@ cmd_install() {
     local host_unit_owner detected_ip detect_rc yn word own_binds keep_ip_http state_default
     local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key
-    local syslog_ng_log_dir runtime_id frame_line start_now install_healthy upstream_rc
+    local syslog_ng_log_dir runtime_id start_now install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
     local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
@@ -12395,66 +12397,33 @@ cmd_install() {
     # What: shows the answers, asks to start
     # Why: nothing starts without the operator yes
     # From: Issue #1683 | PR #1858
-    printf "\n"
-    frame_line=$(rule_line 46 ─) || exit $?
-    printf '%s┌%s┐%s\n' "${BOLD}" "${frame_line}" "${RESET}"
-    printf '%s│              Configuration                   │%s\n' "${BOLD}" "${RESET}"
-    printf '%s├%s┤%s\n' "${BOLD}" "${frame_line}" "${RESET}"
-    printf "  %-26s %s\n"    "HTTP IP:"                  "${answer[IP_HTTP]}"
-    if [[ "${answer[HTTPS_ENABLED]}" = "1" ]]; then
-        printf "  %-26s %s\n" "HTTPS IP:"                "${answer[IP_HTTPS]}"
-    else
-        printf "  %-26s %s\n" "HTTPS mode:"                "disabled"
-    fi
-    printf "  %-26s %s\n"    "Stack directory:"         "${INSTALL_DIR}"
-    printf "  %-26s %s\n"    "Data directory:"          "${answer[LANCACHE_STATE_DIR]}"
-    printf "  %-26s %s\n"    "Cache:"                   "${answer[CACHE_DIR]}"
-    printf "  %-26s %s GiB\n" "Cache size:"              "${answer[CACHE_MAX_GB]}"
-    printf "  %-26s %s MB\n"  "Cache RAM:"               "${answer[CACHE_MEM_MB]}"
-    printf "  %-26s %s\n"    "DHCP mode:"               "${answer[DHCP_MODE]}"
-    if [[ "${answer[DHCP_MODE]}" = "kea" ]]; then
-        printf "  %-26s %s\n" "DHCP server:"             "${answer[DHCP_SUBNET]} (Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]})"
-    else
-        printf "  %-26s %s\n" "DHCP server:"             "disabled"
-    fi
-    if [[ "${answer[DHCP_MODE]}" = "dnsmasq-proxy" ]]; then
-        printf "  %-26s %s\n" "DHCP proxy subnet start:" "${answer[DHCP_SUBNET_START]:-LAN of ${answer[IP_HTTP]}}"
-        [[ -n "${answer[DHCP_PROXY_INTERFACE]:-}" ]] && printf "  %-26s %s\n" "  Listen interface:" "${answer[DHCP_PROXY_INTERFACE]}"
-        [[ -n "${answer[DHCP_PROXY_ROUTER]:-}" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "${answer[DHCP_PROXY_ROUTER]}"
-        [[ -n "${answer[DHCP_NTP_SERVERS]:-}" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "${answer[DHCP_NTP_SERVERS]}"
-        [[ -n "${answer[DHCP_PROXY_DOMAIN]:-}" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "${answer[DHCP_PROXY_DOMAIN]}"
-        [[ -n "${answer[DHCP_PROXY_BOOT_FILENAME]:-}" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "${answer[DHCP_PROXY_BOOT_FILENAME]}"
-        # What: summary shows operator-set values when set
-        # Why: an unshown value looks unconfigured
-        # From: Issue #1683 | PR #1858
-        [[ -n "${answer[DHCP_PROXY_BOOT_SERVER]:-}" ]] && printf "  %-26s %s\n" "  PXE boot server:" "${answer[DHCP_PROXY_BOOT_SERVER]}"
-        [[ -n "${answer[DHCP_PROXY_PXE_BOOT_SERVER]:-}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "${answer[DHCP_PROXY_PXE_BOOT_SERVER]}"
-        [[ -n "${answer[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]:-}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "${answer[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}"
-        [[ -n "${answer[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]:-}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "${answer[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}"
-    fi
-    if [[ "${answer[NTP_ENABLED]}" = "1" ]]; then
-        printf "  %-26s %s\n" "LanCache-NG-NTP:" "enabled (configure upstream servers from the Admin UI)"
-    else
-        printf "  %-26s %s\n" "LanCache-NG-NTP:" "disabled"
-    fi
-    printf "  %-26s %s\n" "Central logging:" "on for every service; switch each in the Admin UI (Logs)"
-    if [[ "${answer[AUTO_UPDATE_ENABLED]}" = "1" ]]; then
-        printf "  %-26s %s\n" "Scheduled updates:"        "${auto_update_text}"
-    else
-        printf "  %-26s %s\n" "Scheduled updates:"        "disabled — manual: ./setup.sh update"
-    fi
-    if [[ -n "${answer[DNS_UPSTREAM_SERVERS]}" ]]; then
-        printf "  %-26s %s\n" "External DNS:" \
-            "${answer[DNS_UPSTREAM_SERVERS]} (domains: ${answer[DNS_UPSTREAM_ZONES]:-all}; no DNSSEC: ${answer[DNS_UPSTREAM_UNSIGNED_ZONES]:-none})"
-    else
-        printf "  %-26s %s\n" "External DNS:" "none — LanCache-NG resolves names itself"
-    fi
-    if [[ -n "${answer[UI_AUTH_USER]}" ]]; then
-        printf "  %-26s %s\n" "Admin-UI auth:"           "enabled (user: ${answer[UI_AUTH_USER]})"
-    else
-        printf "  %-26s %s\n" "Admin-UI auth:"           "disabled (explicitly allowed)"
-    fi
-    printf '%s└%s┘%s\n\n' "${BOLD}" "${frame_line}" "${RESET}"
+    local dhcp_text=disabled ntp_text=disabled dns_text="none — LanCache-NG resolves names itself" auth_text="disabled (explicitly allowed)"
+    local -a proxy_rows=()
+    [[ "${answer[DHCP_MODE]}" != kea ]] \
+        || dhcp_text="${answer[DHCP_SUBNET]} (Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]})"
+    [[ "${answer[NTP_ENABLED]}" != 1 ]] || ntp_text="enabled (configure upstream servers from the Admin UI)"
+    [[ "${answer[AUTO_UPDATE_ENABLED]}" = 1 ]] || auto_update_text="disabled — manual: ./setup.sh update"
+    [[ -z "${answer[DNS_UPSTREAM_SERVERS]}" ]] \
+        || dns_text="${answer[DNS_UPSTREAM_SERVERS]} (domains: ${answer[DNS_UPSTREAM_ZONES]:-all}; no DNSSEC: ${answer[DNS_UPSTREAM_UNSIGNED_ZONES]:-none})"
+    [[ -z "${answer[UI_AUTH_USER]}" ]] || auth_text="enabled (user: ${answer[UI_AUTH_USER]})"
+    [[ "${answer[DHCP_MODE]}" != dnsmasq-proxy ]] || proxy_rows=(
+        "DHCP proxy subnet start" "${answer[DHCP_SUBNET_START]:-LAN of ${answer[IP_HTTP]}}"
+        "  Listen interface" "${answer[DHCP_PROXY_INTERFACE]:-}"
+        "  Router option (PXE-scoped)" "${answer[DHCP_PROXY_ROUTER]:-}"
+        "  NTP option (PXE-scoped)" "${answer[DHCP_NTP_SERVERS]:-}"
+        "  Domain option (PXE-scoped)" "${answer[DHCP_PROXY_DOMAIN]:-}"
+        "  PXE boot filename" "${answer[DHCP_PROXY_BOOT_FILENAME]:-}"
+        "  PXE boot server" "${answer[DHCP_PROXY_BOOT_SERVER]:-}"
+        "  PXE boot-pointer server" "${answer[DHCP_PROXY_PXE_BOOT_SERVER]:-}"
+        "  PXE boot-pointer (BIOS)" "${answer[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]:-}"
+        "  PXE boot-pointer (UEFI)" "${answer[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]:-}")
+    print_title_box "Configuration"
+    print_values "" "HTTP IP" "${answer[IP_HTTP]}" "HTTPS IP" "${answer[IP_HTTPS]:-none, HTTPS mode is off}" \
+        "Stack directory" "${INSTALL_DIR}" "Data directory" "${answer[LANCACHE_STATE_DIR]}" \
+        "Cache" "${answer[CACHE_DIR]}" "Cache size" "${answer[CACHE_MAX_GB]} GiB" "Cache RAM" "${answer[CACHE_MEM_MB]} MB" \
+        "DHCP mode" "${answer[DHCP_MODE]}" "DHCP server" "${dhcp_text}" "${proxy_rows[@]}" "LanCache-NG-NTP" "${ntp_text}" \
+        "Central logging" "on for every service; switch each in the Admin UI (Logs)" "Scheduled updates" "${auto_update_text}" \
+        "External DNS" "${dns_text}" "Admin-UI auth" "${auth_text}"
 
     # What: "Start now?" asks like every yes/no question
     # Why: y, yes, n and no count; a typo asks again
@@ -12547,37 +12516,19 @@ cmd_install() {
     else
         print_result_banner '0;32' "LanCache-NG is running!"
     fi
-    if [[ -n "${answer[UI_AUTH_USER]}" ]]; then
-        printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "${ui_url}" "${answer[UI_AUTH_USER]}"
-    else
-        printf '  %sAdmin-UI:%s    %s\n' "${BOLD}" "${RESET}" "${ui_url}"
-    fi
-    printf "\n"
+    print_values "" "Admin-UI" "${ui_url}${answer[UI_AUTH_USER]:+  (User: ${answer[UI_AUTH_USER]})}"
     if [[ "${answer[HTTPS_ENABLED]}" = "1" ]]; then
-        printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
         ca_state_dir=$(prod_state_dir_for_key CA_DIR "${ENV_FILE}") || exit $?
         ca_cert_name=$(prod_env_default CA_CERT_FILE) || exit $?
-        printf "    %s/%s\n" "${ca_state_dir}" "${ca_cert_name}"
-        printf "    → install on clients for HTTPS mode\n"
-        printf '    → guide: %s/wiki\n' "${LANCACHE_REPO_URL}"
-        printf "\n"
+        print_values "CA certificate (available after first start)" "File" "${ca_state_dir}/${ca_cert_name}" \
+            "Use" "install on clients for HTTPS mode" "Guide" "${LANCACHE_REPO_URL}/wiki"
     fi
-    print_heading "Configure DNS on clients"
-    printf "    HTTP mode (no certificate): %s\n" "${answer[IP_HTTP]}"
-    if [[ "${answer[HTTPS_ENABLED]}" = "1" ]]; then
-        printf "    HTTPS mode (with certificate):   %s\n" "${answer[IP_HTTPS]}"
-    fi
-    printf "\n"
-    print_heading "Commands"
-    printf "    Status:  %s/setup.sh debug\n"  "${SCRIPT_DIR}"
-    printf "    Update:  %s/setup.sh update\n" "${SCRIPT_DIR}"
-    printf "\n"
+    print_values "Configure DNS on clients" "HTTP mode (no certificate)" "${answer[IP_HTTP]}" "HTTPS mode (with certificate)" "${answer[IP_HTTPS]}"
+    print_values "Commands" "Status" "${SCRIPT_DIR}/setup.sh debug" "Update" "${SCRIPT_DIR}/setup.sh update"
     # What: show the token a secondary registers with
     # Why: the operator needs it to register a secondary
     # From: Issue #1683 | PR #1980
-    printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${answer[SECONDARY_REGISTRATION_TOKEN]:-}"
-    printf "    Also in the Admin-UI: DNS, Secondary DNS.\n"
-    printf "\n"
+    print_values "Secondary DNS" "Token" "${answer[SECONDARY_REGISTRATION_TOKEN]:-}" "Also in" "Admin-UI: DNS, Secondary DNS"
     # What: an unhealthy start ends with an error
     # Why: a caller must not take it for a finished install
     # From: Issue #1683 | PR #2017
