@@ -4766,7 +4766,7 @@ adopt_moved_config_prod_keys() {
             # Why: two old files may set one key of the .env
             # From: Issue #1683 | PR #2044
             [[ "${taken["${key}"]-${value}}" = "${value}" ]] \
-                || print_warn "Two old files in config/prod set ${key}: ${value} from ${local_env##*/} is used, ${taken["${key}"]} is dropped. Set ${key} in ${env_file##*/} if the other one is right."
+                || print_warn "Two old files in config/prod set ${key}: ${value} from ${local_env##*/} is used, ${taken["${key}"]} is dropped. Set ${key} in ${env_file} if the other one is right."
             taken["${key}"]="${value}"
             adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line" || exit $?
             continue
