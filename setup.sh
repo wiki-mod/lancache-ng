@@ -2763,6 +2763,10 @@ env_file_lines() {
     _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=() _ENV_P_ERROR=""
     _ENV_P_TEXT=()
     mapfile -t _ENV_P_TEXT < "$1" || _ENV_P_ERROR="cannot read the file"
+    # What: a byte order mark is not part of the first key
+    # Why: compose drops it; Windows editors write one
+    # From: Issue #1683 | PR #2044
+    (( ${#_ENV_P_TEXT[@]} == 0 )) || _ENV_P_TEXT[0]="${_ENV_P_TEXT[0]#$'\xef\xbb\xbf'}"
     for line in "${_ENV_P_TEXT[@]}"; do
         n=$((n + 1))
         [[ "${line}" =~ ${form} ]] || continue
