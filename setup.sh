@@ -5263,18 +5263,19 @@ begin_settings_change() {
     fi
 }
 
-# What: the changed copy becomes the .env
-# Why: from here on it counts; the exit handler goes back
+# What: the new .env counts; $2.. is the way back of dir $1
+# Why: a stop and a failed start both have to use it
 # From: Issue #1683 | PR #2044
 apply_settings_change() {
+    (( $# < 2 )) || roll_back_if_stopped "$@"
     if [[ "${SETTINGS_STATE}" = new ]]; then
         SETTINGS_STATE=applied
         with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_BEFORE}" "${SETTINGS_NEW}" || return $?
     fi
-    # What: from here on no exit puts the old .env back
-    # Why: keep: a gate failure still has to do that
+    # What: the old .env stays at hand for its way back
+    # Why: an update has its backup, others have none
     # From: Issue #1683 | PR #2044
-    [[ "${1:-}" = keep ]] || SETTINGS_STATE=""
+    [[ -n "${2:-}" && "$2" != rollback_stack_update ]] || SETTINGS_STATE=""
 }
 
 # What: .env changes since copy $1 go into $2; $2 becomes it
@@ -5412,7 +5413,7 @@ finish_gated_change() {
             # What: the new state stands; no exit undoes it
             # Why: the end of a good run must not go back
             # From: Issue #1683 | PR #2044
-            SETTINGS_STATE=""
+            SETTINGS_STATE="" _UPDATE_ROLLBACK=()
             [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
             ;;
         1) die_with_recovery_help "$2" "$4" ;;
@@ -8398,6 +8399,10 @@ rollback_stack_update() {
 # Why: the timer must not start a half rolled back stack
 # From: Issue #1683 | PR #2017
 run_rollback() {
+    # What: the way back is forgotten before it runs
+    # Why: its own start may fail; it must not begin again
+    # From: Issue #1683 | PR #2044
+    _UPDATE_ROLLBACK=()
     on_exit rollback_aborted
     "$@" || return $?
     on_exit ""
@@ -8426,12 +8431,12 @@ start_admin_ui() {
     stack_up "$1" "$2" -d --force-recreate "${ui_svc}"
 }
 
-# What: UI first, then the rest; gated; rollback on fail
+# What: UI first, then the rest, check $2; else way back
 # Why: the ui writes the configs the others wait for
 # From: Issue #1683 | PR #2020
 apply_stack_update_ordered() {
-    local install_dir="$1"
-    local -a all_services=("${_UPDATE_SERVICES[@]}") other_services rollback=("${@:2}")
+    local install_dir="$1" check="${2:-}"
+    local -a all_services=("${_UPDATE_SERVICES[@]}") other_services
     local svc wait_services wait_ui ui_svc has_ui=0 start=${SECONDS} spare=0
 
     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
@@ -8455,8 +8460,7 @@ apply_stack_update_ordered() {
     # What: from here on a stopped update is not undone
     # Why: its services run on; the next tick finishes it
     # From: Issue #1683 | PR #2017
-    [[ "${EXIT_HANDLER}" != rollback_stopped_update || "${rollback[0]:-}" != rollback_stack_update ]] \
-        || on_exit resume_convergence
+    [[ "${_UPDATE_ROLLBACK[0]:-}" != rollback_stack_update ]] || on_exit resume_convergence
 
     # What: old services stop with the second step
     # Why: DNS answers on until the new configs are written
@@ -8471,18 +8475,20 @@ apply_stack_update_ordered() {
             stack_update_step "Starting the other services" "Failed to start the other services." \
                 stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --remove-orphans "${other_services[@]}" \
             && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
-                wait_for_stack_health "$((wait_services + (spare > 0 ? spare : 0)))" "${all_services[@]}"; }; }; then
+                wait_for_stack_health "$((wait_services + (spare > 0 ? spare : 0)))" "${all_services[@]}"; }; } \
+        && { [[ -z "${check}" ]] \
+            || stack_update_step "Checking the change" "The change does not work." "${check}" "${install_dir}" "${_UPDATE_ENV_FILE}"; }; then
         print_ok "Health check passed: no service got worse"
         return 0
     fi
-    if (( ${#rollback[@]} == 0 )); then
+    if (( ${#_UPDATE_ROLLBACK[@]} == 0 )); then
         print_warn "See: ${SCRIPT_DIR}/setup.sh debug, or docker logs <container>"
         return 1
     fi
     # What: 1 = rolled back, 2 = the rollback failed too
     # Why: callers must not claim a rollback that failed
     # From: Issue #1683 | PR #1858
-    run_rollback "${rollback[@]}" || return 2
+    run_rollback "${_UPDATE_ROLLBACK[@]}" || return 2
     return 1
 }
 
@@ -9275,12 +9281,11 @@ perform_stack_update_flow() {
     begin_settings_change "${_UPDATE_ENV_FILE}"
     migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" || exit $?
     pull_stack_images "${install_dir}" "${SETTINGS_NEW}" "then rerun setup.sh update."
-    roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
-    apply_settings_change
+    apply_settings_change "${install_dir}" rollback_stack_update "${install_dir}"
 
     turn_current_when_ready
     local apply_rc=0
-    apply_stack_update_ordered "${install_dir}" rollback_stack_update "${install_dir}" || apply_rc=$?
+    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
     finish_gated_change "${apply_rc}" \
         "Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying." \
         "The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
@@ -10802,20 +10807,10 @@ apply_env_change_gated() {
     print_step "Saving configuration"
     begin_settings_change "${env_file}"
     env_keys_write "${SETTINGS_NEW}" "$@"
-    if (( ${#way_back[@]} > 0 )); then
-        validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
-        roll_back_if_stopped "${install_dir}" "${way_back[@]}"
-        apply_settings_change keep
-    else
-        apply_settings_change
-    fi
+    (( ${#way_back[@]} == 0 )) || validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
+    apply_settings_change "${install_dir}" "${way_back[@]}"
     print_ok "Updated: ${env_file} (${*%%=*})"
-    apply_stack_update_ordered "${install_dir}" "${way_back[@]}" || rc=$?
-    if [[ "${rc}" = 0 && -n "${check}" ]] \
-        && ! stack_update_step "Checking the new ${what}" "The new ${what} does not work." "${check}" "${install_dir}" "${env_file}"; then
-        rc=1
-        run_rollback "${way_back[@]}" || rc=2
-    fi
+    apply_stack_update_ordered "${install_dir}" "${check}" || rc=$?
     finish_gated_change "${rc}" "${failed}${hint}" \
         "The new ${what} did not work after the start, and going back to the previous ${what} failed too." "${install_dir}"
 }
@@ -11791,13 +11786,8 @@ cmd_secondary() {
     # From: Issue #1683 | PR #2044
     local apply_rc=0
     local -a way_back=()
-    if [[ -n "${move_from}" ]]; then
-        way_back=(secondary_go_back "${move_from}" "${install_dir}" "${move_ran}")
-        roll_back_if_stopped "${install_dir}" "${way_back[@]}"
-        apply_settings_change keep
-    else
-        apply_settings_change
-    fi
+    [[ -z "${move_from}" ]] || way_back=(secondary_go_back "${move_from}" "${install_dir}" "${move_ran}")
+    apply_settings_change "${install_dir}" "${way_back[@]}"
     secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
@@ -11808,7 +11798,7 @@ cmd_secondary() {
         old_secondary_act stop "${move_from}" || die "The old secondary in ${move_from} did not stop (exit $?)."
     fi
     set_health_context "${install_dir}" "${secondary_env_file}"
-    apply_stack_update_ordered "${install_dir}" "${way_back[@]}" || apply_rc=$?
+    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
     if [[ -n "${move_from}" ]]; then
         finish_gated_change "${apply_rc}" "The new secondary in ${install_dir} did not become healthy; the one in ${move_from} is back." \
             "The new secondary in ${install_dir} did not become healthy, and going back to the one in ${move_from} failed too." "${install_dir}"
