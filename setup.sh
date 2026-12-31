@@ -2234,7 +2234,10 @@ apt_has_compose_v2() {
     apt_package_available "$1" || return 1
     [[ "$1" = "${APT_LEGACY_COMPOSE}" ]] || return 0
     version=$(apt_package_candidate_version "$1") || exit $?
-    [[ "${version}" =~ ^2[.:-] ]]
+    # What: the epoch before the colon is no version
+    # Why: 2:1.29 is Compose v1
+    # From: Issue #1683 | PR #2044
+    [[ "${version#*:}" =~ ^2[.-] ]]
 }
 
 # What: dies unless the docker client and Compose v2 run
