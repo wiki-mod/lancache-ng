@@ -6434,7 +6434,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #1858
     local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode
     local cache_dir stored_dhcp_mode dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_key dhcp_value ui_bind_ip ui_bind_row stored_ip_http
+    local compose_profiles dhcp_key dhcp_value dhcp_why ui_bind_ip ui_bind_row stored_ip_http
     local role_sub state_default in_effect existing_path
     local -A held=()
     local -a ip_keys=(IP_HTTP) relay_keys=(DHCP_RELAY_LOCAL_ADDR UPSTREAM_DHCP_IP)
@@ -6704,8 +6704,9 @@ migrate_env_for_update() (
         case "${dhcp_mode}:${dhcp_key}" in
             dnsmasq-*) ;;
             *:DHCP_SUBNET_START | *:DHCP_DNS_PRIMARY | *:DHCP_DNS_SECONDARY | *:UPSTREAM_DHCP_IP)
-                if [[ -n "${dhcp_value}" ]] && ! is_valid_ipv4 "${dhcp_value}"; then
-                    print_warn "${dhcp_key}=${dhcp_value} is no IPv4 address; removed, DHCP_MODE=${dhcp_mode} does not use it."
+                held["${dhcp_key}"]="${dhcp_value}"
+                if [[ -n "${dhcp_value}" ]] && ! setting_passes held "${dhcp_key}" dhcp_why; then
+                    print_warn "${dhcp_key}: ${dhcp_why}; removed, DHCP_MODE=${dhcp_mode} does not use it."
                     dhcp_value=""
                 fi
                 ;;
