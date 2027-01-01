@@ -3459,7 +3459,7 @@ install_state_root() {
     # From: Issue #1683 | PR #2020
     if is_prod_stack_path "${install_dir}"; then
         state=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
-        [[ "${state}" =~ ^/[^[:space:]]*$ ]] \
+        is_absolute_path "${state}" \
             || die "The SOT runtime default LANCACHE_STATE_DIR is no absolute path: ${state}"
     else
         state="${install_dir}"
