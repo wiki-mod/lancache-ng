@@ -164,10 +164,10 @@ _UPDATE_TESTED_COMMIT=""
 # Why: a channel switch then swaps code, never settings
 # From: Issue #1683 | PR #2017
 SECONDARY_SETTINGS_NAME=secondary
-# What: results of the last env file read; [i] is one line
+# What: last env file read; [i] is one line; ROW: KEY=raw
 # Why: subshells per key would make an update slow
 # From: Issue #1683 | PR #2044
-_ENV_P_TEXT=() _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=()
+_ENV_P_TEXT=() _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=() _ENV_P_ROW=()
 _ENV_P_ERROR="" _ENV_P_PROC="" _ENV_P_VALUE=""
 # What: the lines of one key, and the one that counts
 # Why: the last line wins, as in compose
@@ -2830,7 +2830,7 @@ _env_compose_value() {
     [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || run=(env -i PATH="${PATH}" HOME="${HOME:-/root}")
     work_path dir -d
     cat -- "${prior:-/dev/null}" > "${dir}/a" || return 1
-    printf '%s\n' "${_ENV_P_TEXT[@]:0:before}" "${key}=${_ENV_P_RAW[$1]}" > "${dir}/b" || return 1
+    printf '%s\n' "${_ENV_P_TEXT[@]:0:before}" "${_ENV_P_ROW[$1]}" > "${dir}/b" || return 1
     cfg=$(printf 'services: {x: {image: x, env_file: ["%s/a", "%s/b"]}}\n' "${dir}" "${dir}" \
         | "${run[@]}" docker compose --env-file /dev/null -p x -f - config --format json 2> "${dir}/err") || return 1
     _ENV_P_VALUE=$(json_value ".services.x.environment[\$k]" "${cfg}" --arg k "${key}") || return 1
@@ -2843,7 +2843,7 @@ _env_compose_value() {
 env_file_lines() {
     local line raw n=0 form='^[[:space:]]*(export[[:space:]]+)?([A-Za-z0-9_.-]+)[[:space:]]*[=:](.*)$'
     local open_double='^"([^"\\]|\\.)*\\?$' open_single=$'^\'([^\'\\\\]|\\\\.)*\\\\?$'
-    _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=() _ENV_P_ERROR=""
+    _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=() _ENV_P_ROW=() _ENV_P_ERROR=""
     _ENV_P_TEXT=()
     mapfile -t _ENV_P_TEXT < "$1" || _ENV_P_ERROR="cannot read the file"
     # What: a byte order mark is not part of the first key
@@ -2856,7 +2856,7 @@ env_file_lines() {
         raw="${BASH_REMATCH[3]}"
         _ENV_P_KEY+=("${BASH_REMATCH[2]}")
         trim_blanks raw
-        _ENV_P_RAW+=("${raw}") _ENV_P_LINE+=("${n}")
+        _ENV_P_RAW+=("${raw}") _ENV_P_LINE+=("${n}") _ENV_P_ROW+=("${_ENV_P_KEY[-1]}=${raw}")
         # What: rc 1 for a quote its line does not close
         # Why: compose takes the next lines into the value
         # From: Issue #1683 | PR #2044
@@ -3172,7 +3172,7 @@ env_keys_write_locked() {
     for i in "${!_ENV_P_KEY[@]}"; do
         key="${_ENV_P_KEY[i]}"
         [[ -n "${rows["${key}"]:-}" ]] || continue
-        lines["${key}"]+=" $((_ENV_P_LINE[i] - 1))" old["${key}"]="${key}=${_ENV_P_RAW[i]}"
+        lines["${key}"]+=" $((_ENV_P_LINE[i] - 1))" old["${key}"]="${_ENV_P_ROW[i]}"
     done
     # What: one line with the wanted text stays as it is
     # Why: a repeated run must not write the file again
@@ -5386,9 +5386,9 @@ swap_settings() {
     local -a missed=()
     if ! yes_no_or_die "${SETTINGS_FILE}" cmp -s -- "${since}" "${SETTINGS_FILE}"; then
         env_file_lines "${since}" must
-        for i in "${!_ENV_P_KEY[@]}"; do was["${_ENV_P_KEY[i]}"]="${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"; done
+        for i in "${!_ENV_P_KEY[@]}"; do was["${_ENV_P_KEY[i]}"]="${_ENV_P_ROW[i]}"; done
         env_file_lines "${SETTINGS_FILE}" must
-        for i in "${!_ENV_P_KEY[@]}"; do is["${_ENV_P_KEY[i]}"]="${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"; done
+        for i in "${!_ENV_P_KEY[@]}"; do is["${_ENV_P_KEY[i]}"]="${_ENV_P_ROW[i]}"; done
         for key in "${!is[@]}"; do
             [[ "${is["${key}"]}" = "${was["${key}"]:-}" ]] || missed+=("${is["${key}"]}")
         done
@@ -6307,11 +6307,10 @@ image_pin_fingerprints() {
 # Why: the stored pins are what the stack really runs
 # From: Issue #1683 | PR #2017
 lancache_image_refs_in_env() {
-    local i
+    local row
     env_file_lines "$1" must
-    for i in "${!_ENV_P_KEY[@]}"; do
-        [[ "${_ENV_P_KEY[i]}" == LANCACHE_IMAGE_REF_* ]] || continue
-        printf '%s=%s\n' "${_ENV_P_KEY[i]}" "${_ENV_P_RAW[i]}"
+    for row in "${_ENV_P_ROW[@]}"; do
+        [[ "${row}" != LANCACHE_IMAGE_REF_* ]] || printf '%s\n' "${row}"
     done
 }
 
@@ -7702,9 +7701,9 @@ cmd_restore() (
             if [[ -f "${restored_env}" ]]; then
                 env_file_lines "${restored_env}" must
                 moved_rows=()
-                for i in "${!_ENV_P_KEY[@]}"; do
-                    [[ "${_ENV_P_RAW[i]}" != *"${archived_install}"* ]] \
-                        || moved_rows+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]//"${archived_install}"/"${install_dir}"}")
+                for row in "${_ENV_P_ROW[@]}"; do
+                    [[ "${row}" != *"${archived_install}"* ]] \
+                        || moved_rows+=("${row//"${archived_install}"/"${install_dir}"}")
                 done
                 env_keys_write "${restored_env}" "${moved_rows[@]}"
             fi
@@ -10144,8 +10143,8 @@ lancache_selectable_channels() {
 # Why: one file; the old ui file stays for a rollback
 # From: Issue #1683 | PR #2017
 merge_retired_ui_settings() {
-    local install_dir="$1" env_file="$2" mode="$3" volume name raw seen i key value count=0
-    local -a ui_keys=() ui_values=()
+    local install_dir="$1" env_file="$2" mode="$3" volume name raw seen row key value count=0
+    local -a ui_rows=()
     if ! command_available docker; then
         print_skip "Reading the old Admin UI settings: docker is not available"
         return 0
@@ -10170,10 +10169,10 @@ merge_retired_ui_settings() {
     # From: Issue #1683 | PR #2017
     if [[ "${mode}" = merge ]]; then
         env_file_lines /dev/stdin <<< "${raw}" || die "Cannot read the old Admin UI settings ${name}: ${_ENV_P_ERROR}."
-        ui_keys=("${_ENV_P_KEY[@]}") ui_values=("${_ENV_P_RAW[@]}")
-        for i in "${!ui_keys[@]}"; do
-            key="${ui_keys[i]}" value="${ui_values[i]}"
-            list_has "${key}=${value}" "${seen}" && continue
+        ui_rows=("${_ENV_P_ROW[@]}")
+        for row in "${ui_rows[@]}"; do
+            key="${row%%=*}" value="${row#*=}"
+            list_has "${row}" "${seen}" && continue
             # What: old ui key names and the raw PHC hash
             # Why: the .env holds UI_AUTH_* and bars "$"
             # From: Issue #1683 | PR #2017
@@ -11897,13 +11896,12 @@ cmd_secondary() {
     # What: an old dir hands on its .env and .env.local
     # Why: every other line stays; that dir is left behind
     # From: Issue #1683 | PR #2044
-    local i
     local -a old_rows_local=()
     if [[ -n "${existing_env_file}" && ! "${found_settings}" -ef "${settings_dir}" ]]; then
         write_file_atomically "${secondary_env_file}" 0600 < "${existing_env_file}" || exit $?
         if ! is_prod_stack_path "${found}" && [[ -f "${existing_env_file}${OVERRIDE_SUFFIX}" ]]; then
             env_file_lines "${existing_env_file}${OVERRIDE_SUFFIX}" must
-            for i in "${!_ENV_P_KEY[@]}"; do old_rows_local+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"); done
+            old_rows_local=("${_ENV_P_ROW[@]}")
         fi
     fi
     # What: the operator's override files move along
