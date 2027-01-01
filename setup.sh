@@ -1154,7 +1154,7 @@ is_loopback_ip() {
     local -a loopback_nets
     ip_value_form "$1" addr || return 1
     nets=$(prod_env_default LOOPBACK_NETS) || exit $?
-    read -r -a loopback_nets <<< "${nets}"
+    list_items_into loopback_nets "${nets}"
     for net in "${loopback_nets[@]}"; do
         if { ip_value_form "${net}" other && [[ "${other}" = "${addr}" ]]; } || ipv4_in_cidr "${addr}" "${net}"; then
             return 0
