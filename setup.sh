@@ -3912,8 +3912,12 @@ migrate_legacy_ca() {
 # Why: current is a link; compose labels need one path
 # From: Issue #1683 | PR #2017
 resolve_stack_dir() {
-    local dir out active
-    dir=$(realpath -m -- "$1") || die "Cannot resolve the path $1 (exit $?)."
+    local dir out active given
+    # What: no dir given means the default one
+    # Why: every command takes an empty dir the same way
+    # From: Issue #1683 | PR #2044
+    given="${1:-${DEFAULT_INSTALL_DIR}}"
+    dir=$(realpath -m -- "${given}") || die "Cannot resolve the path ${given} (exit $?)."
     active=$(channel_active_stack "${dir}") || exit $?
     # What: <root>/current wins over an old root checkout
     # Why: after a move, the old code must not run again
@@ -6891,7 +6895,7 @@ die_no_stack_found() {
 open_stack() {
     local -n _os_dir="$1" _os_env="$2"
     local name access=""
-    _os_dir=$(resolve_stack_dir "${3:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    _os_dir=$(resolve_stack_dir "$3") || exit $?
     shift 3
     [[ -f "${_os_dir}/docker-compose.yml" ]] || die_no_stack_found "${_os_dir}"
     hand_to_stack_code "${_os_dir}"
@@ -7588,7 +7592,8 @@ check_unpacked_backup() {
 # From: Issue #1683 | PR #1858
 cmd_restore() (
     archive="${1:-}"
-    given_dir=$(realpath -m -- "${2:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    given_dir=""
+    [[ -z "${2:-}" ]] || given_dir=$(realpath -m -- "$2") || exit $?
     install_dir=$(resolve_stack_dir "${given_dir}") || exit $?
     if [[ -z "${archive}" ]]; then
         print_command_help restore >&2 || exit $?
@@ -7647,8 +7652,7 @@ cmd_restore() (
     # Why: deploy/prod is not its form; update moves it on
     # From: Issue #1683 | PR #2044
     if install_dir_is v0.3 "${root}/${rel_install}"; then
-        install_dir="${given_dir}"
-        [[ -n "${2:-}" ]] || install_dir="${archived_install}"
+        install_dir="${given_dir:-${archived_install}}"
         ! is_prod_stack_path "${install_dir}" \
             || die "The backup is of a v0.3 stack, and ${install_dir} is no place for one. Restore it into ${archived_install}, then run setup.sh update. Nothing was changed."
     fi
@@ -10265,7 +10269,7 @@ stack_stopped_by_hand() {
 # Why: a failed reconcile must not stop the drift repair
 # From: Issue #819
 cmd_converge_tick() {
-    local stack_dir="${1:-${DEFAULT_INSTALL_DIR}}" rc=0 unit_name unit_cmd
+    local stack_dir="${1:-}" rc=0 unit_name unit_cmd
     # What: a tick beside a running setup.sh does nothing
     # Why: the next tick repairs what is left
     # From: Issue #1683 | PR #2017
@@ -10299,9 +10303,9 @@ cmd_converge_tick() {
 # Why: the ui writes the .env; the next compose up reads it
 # From: Issue #1683 | PR #2017
 cmd_converge_reconcile() {
-    local install_dir="${1:-${DEFAULT_INSTALL_DIR}}" env_file
+    local install_dir env_file
 
-    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+    install_dir=$(resolve_stack_dir "${1:-}") || exit $?
     # What: a tick before the first install does nothing
     # Why: no compose file or .env exists to converge
     # From: Issue #1683 | PR #1858
@@ -10756,7 +10760,7 @@ EOF
 # Why: works when the Admin UI is unreachable
 # From: Issue #1683 | PR #1858
 cmd_reset_to_last_known_good_config() {
-    local service="${1:-}" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes="${OPT["--yes"]:-0}"
+    local service="${1:-}" install_dir="" snapshot_id="" zone="" assume_yes="${OPT["--yes"]:-0}"
     local -a rest=("${@:2}")
     # What: users name a service either way
     # Why: one name from here on; pdns is dns, dhcp is kea
