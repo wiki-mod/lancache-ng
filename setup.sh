@@ -3039,6 +3039,13 @@ env_value_is_safe() {
     ! has_line_break "$1" && [[ "$1" != *["${ENV_UNSAFE_CHARS}"]* ]]
 }
 
+# What: true if lock text $1 names a command of $2..
+# Why: with_lock writes "<command> (pid N)" into a lock
+# From: Issue #1683 | PR #2044
+lock_names() {
+    list_has "${1%% *}" "${@:2}"
+}
+
 # What: true while this run or its caller holds lock $1
 # Why: a nested or exec'd setup.sh must not block itself
 # From: Issue #1683 | PR #2044
@@ -3050,7 +3057,7 @@ holds_lock() {
     # From: Issue #1683 | PR #2044
     [[ -n "${2:-}" ]] || return 0
     holder=$(<"$1.lock") || die "Cannot read $1.lock (exit $?)."
-    [[ "${holder}" != "$2 "* ]]
+    ! lock_names "${holder}" "$2"
 }
 
 # What: $2.. under flock of $1.lock; no command: keeps it
@@ -3079,8 +3086,8 @@ with_lock() {
         # What: waits for a tick or start, else the SOT time
         # Why: both end soon; a second update must stop
         # From: Issue #1683 | PR #2017
-        if [[ "${try}" = 0 && "${holder%% *}" =~ ^(|converge-tick|compose)$ ]] \
-            && [[ -n "${holder}" || $((SECONDS - start)) -lt "${_ENV_LOCK_WAIT}" ]]; then
+        if [[ "${try}" = 0 ]] && { lock_names "${holder}" converge-tick compose \
+            || [[ -z "${holder}" && $((SECONDS - start)) -lt "${_ENV_LOCK_WAIT}" ]]; }; then
             [[ -z "${holder}" || -n "${told}" ]] || print_ok "Waiting for: ${holder}" >&2
             told="${holder}"
             continue
