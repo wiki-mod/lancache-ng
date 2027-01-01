@@ -3370,12 +3370,13 @@ legacy_dir_or_default() {
 # From: Issue #1683 | PR #1858
 set_optional_env_path_override_if_needed() {
     local key="$1" desired_path="$2" derived_path="$3" env_file="$4"
-    local existing_assignment
+    local existing_assignment row
 
     existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
     if [[ -n "${existing_assignment}" ]]; then
-        if [[ "${existing_assignment}" = "${derived_path}" ]]; then
-            remove_env_key "${key}" "${env_file}" || return $?
+        row=$(env_row_unless_default "${key}" "${existing_assignment}" "${derived_path}") || exit $?
+        if [[ "${row}" != *=* ]]; then
+            env_keys_write "${env_file}" "${row}" || return $?
             return 0
         elif [[ "${existing_assignment}" == *'$'* ]] || is_absolute_path "${existing_assignment}"; then
             set_env_assignment "${key}" "${existing_assignment}" "${env_file}" || return $?
@@ -6372,7 +6373,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #1858
     local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode
     local cache_dir stored_dhcp_mode dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_key dhcp_value ui_bind_ip stored_ip_http
+    local compose_profiles dhcp_key dhcp_value ui_bind_ip ui_bind_row stored_ip_http
     local role_sub state_default in_effect existing_path
     local -A held=()
     local -a ip_keys=(IP_HTTP) relay_keys=(DHCP_RELAY_LOCAL_ADDR UPSTREAM_DHCP_IP)
@@ -6581,12 +6582,13 @@ migrate_env_for_update() (
     unread_options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "${env_file}") || exit $?
     [[ -z "${unread_options}" ]] \
         || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${unread_options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
-    # What: a copy of IP_HTTP in UI_BIND_IP is removed
-    # Why: compose derives it; another address stays set
+    # What: an empty UI_BIND_IP goes like a copy of IP_HTTP
+    # Why: compose derives both; another address stays set
     # From: Issue #1683 | PR #2017
     ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
     stored_ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
-    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${stored_ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
+    ui_bind_row=$(env_row_unless_default UI_BIND_IP "${ui_bind_ip:-${stored_ip_http}}" "${stored_ip_http}") || exit $?
+    [[ "${ui_bind_row}" = *=* ]] || env_keys_write "${env_file}" "${ui_bind_row}" || exit $?
 
     compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
@@ -11031,7 +11033,7 @@ cmd_update_ip() {
     # What: defaults for UI_BIND_IP and DHCP DNS follow IP_*
     # Why: only install-time default values may be rewritten
     # From: Issue #1683 | PR #1858
-    local current_ui_bind_ip current_dhcp_mode
+    local current_ui_bind_ip current_dhcp_mode ui_bind_row
     local current_dhcp_dns_primary current_dhcp_dns_secondary
     current_ui_bind_ip=$(get_env_var UI_BIND_IP "${deploy_env}") || exit $?
     current_dhcp_mode=$(get_env_var DHCP_MODE "${deploy_env}") || exit $?
@@ -11067,11 +11069,12 @@ cmd_update_ip() {
     print_values "New configuration" "HTTP IP" "${new_ips[IP_HTTP]}" "HTTPS IP" "${new_ips[IP_HTTPS]:-none}"
 
     local -a changes=("IP_HTTP=${new_ips[IP_HTTP]}" "IP_HTTPS=${new_ips[IP_HTTPS]}")
-    # What: empties UI_BIND_IP while it equals the old IP
+    # What: UI_BIND_IP goes while it equals the old IP
     # Why: compose then derives it; another address stays
     # From: Issue #666 | PR #745
-    if [[ -n "${current_ui_bind_ip}" && "${current_ui_bind_ip}" = "${current_ip_http}" ]]; then
-        changes+=("UI_BIND_IP=")
+    if [[ -n "${current_ui_bind_ip}" ]]; then
+        ui_bind_row=$(env_row_unless_default UI_BIND_IP "${current_ui_bind_ip}" "${current_ip_http}") || exit $?
+        [[ "${ui_bind_row}" = *=* ]] || changes+=("${ui_bind_row}")
     fi
     # What: rewrites DHCP DNS while it equals old IP
     # Why: dnsmasq-proxy reads these; Kea derives its own
