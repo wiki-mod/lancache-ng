@@ -135,6 +135,10 @@ EXIT_FRAME_PID=""
 EXIT_HANDLER=""
 EXIT_COMPLETE=0
 WORK_PATHS=()
+# What: compose label on containers and volumes of a project
+# Why: every docker filter must find the same project
+# From: Issue #1683 | PR #2044
+readonly COMPOSE_PROJECT_LABEL=com.docker.compose.project
 # What: names stack_compose removes from compose's env
 # Why: compose takes them from the env files, not the shell
 # From: Issue #1683 | PR #2020
@@ -6996,7 +7000,7 @@ stop_stack_noting_state() {
         # Why: after a channel change dhcp keeps the old one
         # From: Issue #1683 | PR #2044
         if [[ -n "${2:-}" ]]; then
-            rows=$(container_compose_dirs "label=com.docker.compose.project=$2") || exit $?
+            rows=$(container_compose_dirs "label=${COMPOSE_PROJECT_LABEL}=$2") || exit $?
             rows=$(cut -d'|' -f2 <<< "${rows}") || exit $?
             dirs+=$'\n'"${rows}"
         fi
@@ -7034,7 +7038,7 @@ validate_compose_config() {
 # Why: compose marks its volumes only with this label
 # From: Issue #1683 | PR #2017
 compose_project_volumes() {
-    local -a filters=(--filter "label=com.docker.compose.project=$1")
+    local -a filters=(--filter "label=${COMPOSE_PROJECT_LABEL}=$1")
     # What: optional key $2 picks one volume by its label
     # Why: an old volume can outlive its key in compose
     # From: Issue #1683 | PR #1858
@@ -7190,7 +7194,7 @@ container_compose_dirs() {
     local -a filters=()
     for filter in "$@"; do filters+=(--filter "${filter}"); done
     docker ps -a "${filters[@]}" \
-        --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
+        --format "{{.ID}}|{{.Label \"${COMPOSE_PROJECT_LABEL}.working_dir\"}}" \
         || die "Failed to list the containers with $* (exit $?)."
 }
 
@@ -7198,7 +7202,7 @@ container_compose_dirs() {
 # Why: no .env is needed to find them
 # From: Issue #1683 | PR #2044
 containers_of_dir() {
-    container_compose_dirs "label=com.docker.compose.project.working_dir=$1" "${@:2}"
+    container_compose_dirs "label=${COMPOSE_PROJECT_LABEL}.working_dir=$1" "${@:2}"
 }
 
 # What: stops and removes the containers of a stack dir
@@ -7220,7 +7224,7 @@ remove_containers_of_dir() {
 # From: Issue #456 | PR #2020
 guard_project_is_own() {
     local action="$1" install_dir="$2" project="$3" container working_dir containers unit_dir stop=""
-    containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+    containers=$(container_compose_dirs "label=${COMPOSE_PROJECT_LABEL}=${project}") || exit $?
     while IFS='|' read -r container working_dir; do
         [[ -n "${container}" ]] || continue
         [[ -n "${working_dir}" ]] \
