@@ -8456,21 +8456,17 @@ rollback_stack_update() {
     # Why: the backup belongs to the code in the old dir
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
-        local link f from_v03=0
+        local f from_v03=0 old_dir="${LANCACHE_UPDATE_SWITCHED_FROM}"
         ! update_is_from_v03 || from_v03=1
         # What: the new containers go before the restore
         # Why: old code takes them for another install
         # From: Issue #1683 | PR #2020
         remove_containers_of_dir "${install_dir}" || return 1
-        if [[ "${from_v03}" = 1 ]] || is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
-            link=$(channel_active_link) || exit $?
-            rm -f -- "${link}" || { print_error "Failed to remove ${link} (exit $?)."; return 1; }
-        else
-            # What: the setter's die ends only this subshell
-            # Why: the caller still prints how to recover
-            # From: Issue #1683 | PR #2017
-            ( set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" ) || return 1
-        fi
+        [[ "${from_v03}" = 0 ]] && ! is_channel_root_dir "${old_dir}" || old_dir=""
+        # What: the setter's die ends only this subshell
+        # Why: the caller still prints how to recover
+        # From: Issue #1683 | PR #2017
+        ( set_active_channel_dir "${old_dir}" ) || return 1
         print_warn "The stack is the one in ${LANCACHE_UPDATE_SWITCHED_FROM} again"
         # What: the copied stack files leave the new dir
         # Why: one copy of credentials; a switch recopies
@@ -8798,6 +8794,13 @@ ensure_channel_checkout() {
 set_active_channel_dir() {
     local dir="$1" link
     link=$(channel_active_link) || exit $?
+    # What: an empty $1 means: no channel dir is active
+    # Why: a stack from before the channels has no link
+    # From: Issue #1683 | PR #2044
+    if [[ -z "${dir}" ]]; then
+        rm -f -- "${link}" || die "Failed to remove ${link} (exit $?)."
+        return 0
+    fi
     ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
     write_top_setup_sh || exit $?
 }
@@ -9041,19 +9044,14 @@ settings_checksum() {
 # Why: it turns current first and names a branch by commit
 # From: Issue #1683 | PR #2044
 older_code_exit() {
-    local dir="${CHANNEL_CODE_DIR}" settings link commit
+    local dir="${CHANNEL_CODE_DIR}" settings commit
     settings=$(settings_checksum "${dir}") || return 1
     commit=$(checkout_head "${dir}") || return 1
     if [[ "$1" != 0 && "${settings}" = "${OLDER_CODE_SETTINGS}" ]]; then
         # What: nothing was installed: current as it was
         # Why: the units of the stack that runs follow it
         # From: Issue #1683 | PR #2044
-        link=$(channel_active_link) || return 1
-        if [[ -n "${OLDER_CODE_CURRENT}" ]]; then
-            set_active_channel_dir "${OLDER_CODE_CURRENT}"
-        else
-            rm -f -- "${link}" || { print_error "Failed to remove ${link} (exit $?)."; return 1; }
-        fi
+        set_active_channel_dir "${OLDER_CODE_CURRENT}"
     else
         LANCACHE_UPDATE_OLD_SHA=""
     fi
