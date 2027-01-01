@@ -3494,7 +3494,7 @@ has_settings_file() {
 # From: Issue #1683 | PR #2017
 stack_dir_of_settings() {
     local dir="${1%/}" stack settings
-    stack="${dir%/*}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+    stack=$(channel_active_stack "${dir%/*}") || exit $?
     if [[ "${dir##*/}" = "${SECONDARY_SETTINGS_NAME}" ]]; then
         settings=$(stack_settings_dir "${stack}") || exit $?
         if [[ "${settings}" = "${dir}" ]]; then
@@ -3883,13 +3883,14 @@ migrate_legacy_ca() {
 # Why: current is a link; compose labels need one path
 # From: Issue #1683 | PR #2017
 resolve_stack_dir() {
-    local dir out
+    local dir out active
     dir=$(realpath -m -- "$1") || die "Cannot resolve the path $1 (exit $?)."
+    active=$(channel_active_stack "${dir}") || exit $?
     # What: <root>/current wins over an old root checkout
     # Why: after a move, the old code must not run again
     # From: Issue #1683 | PR #1858
-    if [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/${CHANNEL_LINK_NAME}/${PROD_COMPOSE_REL}" ]]; then
-        out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+    if [[ ! -f "${dir}/docker-compose.yml" && -f "${active}/docker-compose.yml" ]]; then
+        out="${active}"
     elif [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/${PROD_COMPOSE_REL}" ]]; then
         out="${dir}/${PROD_STACK_REL}"
     elif [[ ! -f "${dir}/docker-compose.yml" ]]; then
@@ -7825,12 +7826,13 @@ EOF
 # Why: the dispatcher must not take a failure for none
 # From: Issue #1683 | PR #1912
 print_command_help() {
-    local command="$1" rel_rows rel_names sec_rule arch_raw arch_exts
+    local command="$1" rel_rows rel_names sec_rule arch_raw arch_exts active
 
     case "${command}" in
         install)
             rel_rows=$(lancache_release_rows channel) || return $?
             rel_names=$(lines_joined ' ' "${rel_rows}") || return $?
+            active=$(channel_active_link) || return $?
             cat <<EOF
 Usage: ./setup.sh install [<channel>]
 
@@ -7841,7 +7843,7 @@ passes it: ... | sudo bash -s -- install [<channel>]
 
 The code of the chosen channel goes to its own directory,
 ${DEFAULT_INSTALL_DIR}/<channel>, at the commit its images fit; the
-link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
+link ${active} names the running one. Set
 LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
 LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
 try a pre-release branch; the images still follow the channel, and that
@@ -8817,19 +8819,19 @@ settings_files_into() {
     done
 }
 
-# What: <state root>/current links the running channel dir
+# What: link to the running channel dir; $1: another root
 # Why: units and default commands follow it on a switch
 # From: Issue #1683 | PR #1858
 channel_active_link() {
-    printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${CHANNEL_LINK_NAME}"
+    printf '%s/%s\n' "${1-${DEFAULT_INSTALL_DIR}}" "${CHANNEL_LINK_NAME}"
 }
 
-# What: the stack dir of the active channel
+# What: stack dir of the active channel; $1: another root
 # Why: units name it, so a channel switch needs no rewrite
 # From: Issue #1683 | PR #2017
 channel_active_stack() {
     local link
-    link=$(channel_active_link) || exit $?
+    link=$(channel_active_link "$@") || exit $?
     printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
 }
 
