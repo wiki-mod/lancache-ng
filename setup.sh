@@ -6402,20 +6402,11 @@ migrate_env_for_update() (
     archived_refs=$(lancache_image_refs_in_env "${env_file}") || exit $?
     local stack_channels
     stack_channels=$(lancache_release_rows channel) || exit $?
-    if [[ "${mode}" = archived* ]] \
-        && is_fixed_image_tag "${existing_image_tag}"; then
-        # What: keeps the archived immutable tag as-is
-        # Why: re-resolving would pull the bad channel image
-        # From: Issue #1683 | PR #1858
-        validate_lancache_image_tag "${existing_image_tag}"
-        lancache_image_tag="${existing_image_tag}"
-        lancache_image_refs=$(lancache_image_refs_for_tag "${env_file}" "${lancache_image_tag}") \
-            || die "Cannot name the images of ${lancache_image_tag} for ${env_file}; it stays unchanged (exit $?)."
-    elif [[ "${mode}" = archived* && -n "${existing_image_tag}" && -n "${archived_refs}" ]] \
-        && list_has "${existing_image_tag}" "${stack_channels}"; then
-        # What: a restore keeps archived channel pins
-        # Why: re-resolving pulls the current stack
-        # From: Issue #1683 | PR #1858
+    if [[ "${mode}" = archived* && -n "${existing_image_tag}" && -n "${archived_refs}" ]] \
+        && { is_fixed_image_tag "${existing_image_tag}" || list_has "${existing_image_tag}" "${stack_channels}"; }; then
+        # What: a restore keeps the archived tag and pins
+        # Why: the stack ran these pins, whatever its tag is
+        # From: Issue #1683 | PR #2044
         lancache_image_tag="${existing_image_tag}"
         keep_image_refs=1
     else
