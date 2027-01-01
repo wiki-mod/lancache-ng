@@ -65,7 +65,7 @@ readonly VOLUME_ARCHIVE_DIR=docker-volumes
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
-readonly STACK_STOPPED_BY_DOCKER=/run/lancache-ng/stopped-by-docker
+readonly STACK_STOPPED_BY_DOCKER="${RUN_LOCK}/stopped-by-docker"
 # What: curl gives up on a dead link, not on a slow one
 # Why: without a limit setup.sh waits for a reply forever
 # From: Issue #1683 | PR #2044
