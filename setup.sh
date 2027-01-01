@@ -2668,11 +2668,11 @@ ensure_docker_userland_proxy() {
         print_warn "Skipped; Docker unchanged."
         return 0
     }
-    local had_file=0
+    local old_copy=""
     make_dir "${file%/*}"
     if [[ -f "${file}" ]]; then
-        had_file=1
-        copy_with_attributes --content "${file}" "${file}.bak"
+        old_copy=$(kept_copy_name "${file}" userland-proxy) || exit $?
+        copy_with_attributes --content "${file}" "${old_copy}"
         new=$(jq --argjson v "${want}" '."userland-proxy" = $v' "${file}") \
             || die "Cannot update ${file} (exit $?); Docker was not changed."
     else
@@ -2686,15 +2686,15 @@ ensure_docker_userland_proxy() {
     local stack_ran=0
     if host_unit_exists "${STACK_UNIT}" && host_unit_active "${STACK_UNIT}"; then stack_ran=1; fi
     if ! ( host_unit_action "${DOCKER_UNIT}" restart ); then
-        if [[ "${had_file}" = 1 ]]; then
-            copy_with_attributes --content "${file}.bak" "${file}" "Docker did not restart."
+        if [[ -n "${old_copy}" ]]; then
+            copy_with_attributes --content "${old_copy}" "${file}" "Docker did not restart."
         else
             rm -f -- "${file}" || die "Docker did not restart, and removing the new ${file} failed (exit $?)."
         fi
         die "Docker did not restart; ${file} is as before. Check Docker, then rerun setup.sh."
     fi
     local old_file="there was no ${file} before"
-    [[ "${had_file}" = 0 ]] || old_file="the old file is ${file}.bak"
+    [[ -z "${old_copy}" ]] || old_file="the old file is ${old_copy}"
     wait_for_docker_daemon "Docker does not answer after the restart; ${old_file}"
     # What: the stack unit that ran is up again, too
     # Why: systemd only queues its start; it is needed next
@@ -7077,7 +7077,7 @@ copy_with_attributes() {
         shift
     fi
     # What: --content copies one file, through any link
-    # Why: a .bak must hold the content, not a link to it
+    # Why: a kept copy must hold the content, not a link
     # From: Issue #1683 | PR #2017
     if [[ "$1" = --content ]]; then
         shift
