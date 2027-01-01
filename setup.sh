@@ -1980,15 +1980,26 @@ confirm() {
     # Why: a typo must not count as no and skip the step.
     # From: Issue #1683 | PR #2017
     local answer
-    ask_checked answer "${prompt} ${hint}" "${default}" is_yes_no "Answer y or n" 0 lower_case
-    [[ "${answer}" = y* ]]
+    ask_checked answer "${prompt} ${hint}" "${default}" is_yes_no "Answer y or n" 0 yes_no_letter
+    [[ "${answer}" = y ]]
 }
 
-# What: true for y, yes, n or no (lower case)
+# What: answer $1 as y or n; any other word stays as it is
+# Why: one list of words for the check and the reading
+# From: Issue #1683 | PR #2044
+yes_no_letter() {
+    case "${1,,}" in
+        y | yes) printf 'y\n' ;;
+        n | no) printf 'n\n' ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+
+# What: true for y or n, as yes_no_letter writes them
 # Why: any other word must be asked again
 # From: Issue #1683 | PR #2021
 is_yes_no() {
-    [[ "$1" =~ ^(y|yes|n|no)$ ]]
+    [[ "$1" = [yn] ]]
 }
 
 # What: $1 in lower case
