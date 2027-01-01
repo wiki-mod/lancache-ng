@@ -3485,7 +3485,7 @@ secondary_settings_dir() {
     # Why: restore reads the archived stack the same way
     # From: Issue #1683 | PR #2017
     if [[ "${root}" != "${dir}" && ! -e "${root}/${SECONDARY_SETTINGS_NAME}/docker-compose.yml" ]] \
-        && [[ "${root}" -ef "${DEFAULT_INSTALL_DIR}" || "${root}" = */"${DEFAULT_INSTALL_DIR#/}" ]]; then
+        && { [[ "${root}" = */"${DEFAULT_INSTALL_DIR#/}" ]] || is_channel_root_dir "${root}/"; }; then
         dir="${root}/${SECONDARY_SETTINGS_NAME}"
     fi
     printf '%s\n' "${dir}"
@@ -11472,7 +11472,7 @@ assert_secondary_host_free() {
         ! has_settings_file "${dir}" \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done <<< "${dirs}"
-    [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" || "${DEFAULT_INSTALL_DIR}" -ef "${own}" ]] \
+    [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" ]] || is_channel_root_dir "${own}" \
         || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
     # What: the stack unit of an install in any directory
     # Why: an in-place install keeps no settings in the root
