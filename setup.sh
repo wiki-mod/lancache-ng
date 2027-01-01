@@ -819,11 +819,13 @@ https_mode_is_on() {
 # Why: a typo or a missing root must stop before any change
 # From: Issue #1683 | PR #2044
 run_command() {
-    local cmd_needs="$1" cmd_flags="$2" cmd_values="$3" cmd_words="$4" cmd_run="$5" cmd_help=0 cmd_rc=0
+    local cmd_flags="$2" cmd_values="$3" cmd_words="$4" cmd_run="$5" cmd_help=0 cmd_rc=0
+    local -a cmd_needs
+    list_items_into cmd_needs "$1"
     shift 5
     if [[ "${cmd_words}" != raw ]] && { [[ "${1:-}" = help ]] || list_has --help "$@" || list_has -h "$@"; }; then
         cmd_help=1
-    elif [[ "${cmd_needs}" = *root* ]]; then
+    elif list_has root "${cmd_needs[@]}"; then
         (( EUID == 0 )) || die "This command must be run as root (sudo ./setup.sh ${setup_command})."
         COMMAND_CHANGES_HOST=1
     fi
@@ -843,9 +845,9 @@ run_command() {
     # Why: a signal waits for the cleanup of a run
     # From: Issue #1683 | PR #2017
     on_exit ""
-    [[ "${cmd_needs}" != *tools* ]] || install_stack_tools
+    ! list_has tools "${cmd_needs[@]}" || install_stack_tools
     "${cmd_run}" "${ARGS[@]}" || cmd_rc=$?
-    [[ "${cmd_needs}" = *status* ]] || cmd_rc=0
+    list_has status "${cmd_needs[@]}" || cmd_rc=0
     exit "${cmd_rc}"
 }
 
@@ -1674,7 +1676,6 @@ stack_binds_into() {
 stack_bind_rows() (
     local dir="$1" env_file="$2" tmp stack file rows names svc bind settings
     local -a env_files=() services=() wanted=()
-    local -A runs=()
     shift 2
     work_path tmp -d
     stack="${tmp}/${PROD_STACK_REL}"
@@ -1707,9 +1708,8 @@ stack_bind_rows() (
     names=$(cut -d" " -f1 <<< "${rows}" | sort -u) || exit $?
     mapfile -t services <<< "${names}" || exit $?
     wanted_stack_services wanted "${stack}/.env" "${services[@]}"
-    for svc in "${wanted[@]}"; do runs["${svc}"]=1; done
     while read -r svc bind; do
-        [[ -z "${runs["${svc}"]:-}" ]] || printf '%s\n' "${bind}"
+        ! list_has "${svc}" "${wanted[@]}" || printf '%s\n' "${bind}"
     done <<< "${rows}"
 )
 
@@ -3078,8 +3078,8 @@ lock_names() {
 # Why: a nested or exec'd setup.sh must not block itself
 # From: Issue #1683 | PR #2044
 holds_lock() {
-    local holder lock="$1${LOCK_SUFFIX}"
-    [[ ":${LANCACHE_LOCKS_HELD:-}:" = *":$1:"* ]] || return 1
+    local holder lock="$1${LOCK_SUFFIX}" held="${LANCACHE_LOCKS_HELD:-}"
+    list_has "$1" "${held//:/$'\n'}" || return 1
     # What: with $2: only if another command holds it
     # Why: a command handed to other code is still itself
     # From: Issue #1683 | PR #2044
