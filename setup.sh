@@ -4932,14 +4932,14 @@ config_prod_edited_files() {
 # Why: edits survive (AG-OP-009); checkout stays syncable
 # From: Issue #1683 | PR #1858
 adopt_config_prod_edits() {
-    local repo_root="$1" rel template local_env key raw head_raw head list in_head keys
+    local repo_root="$1" rel template local_env key raw head_raw head list in_head keys moved
     local -a changed
     list=$(config_prod_edited_files "${repo_root}") || exit $?
     mapfile -t changed <<< "${list}" || exit $?
     for rel in "${changed[@]}"; do
         [[ -n "${rel}" && "${rel}" != *"${LEGACY_LOCAL_SUFFIX}" ]] || continue
         template="${repo_root}/${rel}"
-        local_env="${template%.env}${LEGACY_LOCAL_SUFFIX}"
+        local_env="${template%.env}${LEGACY_LOCAL_SUFFIX}" moved=""
         in_head=$(git -C "${repo_root}" ls-tree --name-only HEAD -- "${rel}") \
             || die "Failed to look up ${rel} in HEAD of ${repo_root} (exit $?)."
         if [[ -z "${in_head}" ]]; then
@@ -4959,12 +4959,14 @@ adopt_config_prod_edits() {
                     || die "Cannot read ${key} from HEAD:${rel} (exit $?)."
                 if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
                     set_env_assignment "${key}" "${raw}" "${local_env}" || exit $?
+                    moved+="${moved:+, }${key}"
                 fi
             done <<< "${keys}"
+            [[ -n "${moved}" ]] || print_warn "Resetting ${rel}: no value in it differs from the checkout"
         fi
         git -C "${repo_root}" checkout HEAD -- "${rel}" \
             || die "Failed to restore ${rel} after moving its edits to ${local_env##*/}."
-        print_ok "Moved local edits of ${rel} into ${local_env##*/}"
+        [[ -z "${moved}" ]] || print_ok "Moved ${moved} of ${rel} into ${local_env##*/}"
     done
 }
 
