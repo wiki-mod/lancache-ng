@@ -185,7 +185,7 @@ Rules to read in full in addition to section 2: `AG-CODE-012`, `AG-CODE-014`,
 | Check | Met when | Search aid |
 | --- | --- | --- |
 | Style | Comments follow `AG-CODE-012`, names `AG-CODE-014`; no other style source exists | `ci.sh check comments` |
-| Layout | Central values stand before the functions, `COMMAND_LINE` excepted; the dispatcher is the last block | `grep -nE '^([A-Z_]+=\|case )' cand.sh` |
+| Layout | Central values stand before the functions; the dispatcher is the last block | `grep -nE '^([A-Z_]+=\|case )' cand.sh` |
 | Scope | A variable written in a function is `local` or an upper-case global | `grep -nE '^\s*local ' cand.sh` |
 | SOT values | A port, path, name or default with a key in `.github/yaml/build-manifest.yml` is read with `lancache_sot_value` or `prod_env_default` | `grep -nE 'lancache_sot_value\|prod_env_default' cand.sh` |
 | Static checks | `bash -n`, `shellcheck --norc -x --enable=all --severity=style` and `ci.sh check comments shell-guards` (one call each) end with exit status 0, without a suppression | exit status |
