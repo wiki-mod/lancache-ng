@@ -824,7 +824,8 @@ release, once with the same channel and once with another one:
 - `update` of a v0.4.0 stack with `LANCACHE_IMAGE_TAG=v0.4.0` in its settings:
   exit 1, the message names that key, and the stack of v0.4.0 is healthy with
   the same settings. With the value that the message names, the next `update`
-  ends with exit 0;
+  ends with exit 0. With the tag of a release that has no images instead: exit
+  1, and the stack runs the images of v0.4.0 again;
 - `curl … | sudo LANCACHE_IMAGE_TAG=v0.4.0 bash -s -- install` on a new host: it
   ends, and the code and the images are those of v0.4.0.
 

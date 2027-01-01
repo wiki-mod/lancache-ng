@@ -625,9 +625,11 @@ Further behavior:
   values are not rewritten.
 - An already valid `LANCACHE_IMAGE_TAG` (`sha-*` or `vX.Y.Z`) is kept as
   restored and not re-resolved against `LANCACHE_IMAGE_CHANNEL`. A restore after
-  a bad channel image therefore starts the previous tag. `update` does
-  re-resolve the channel, because that is how a channel install picks up new
-  images.
+  a bad channel image therefore starts the previous tag. The stored
+  `LANCACHE_IMAGE_REF_*` pins stay, too, even when the tag names another
+  release: the stack runs the images it ran when the backup was made. The same
+  holds after a failed `update`. `update` does re-resolve the channel, because
+  that is how a channel install picks up new images.
 - If the archive has no `.env.local`, an existing `.env.local` at the target is
   renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
   alone takes effect. The renamed file is never deleted. An archive of v0.4.0
