@@ -22,7 +22,7 @@ data/
 /.env
 deploy/prod/.env
 deploy/prod/.env.*
-config/prod/*.local.env
+config/prod/*.local.env*
 
 # What: local Claude Code settings
 # Why: per-user tool state, not project content
