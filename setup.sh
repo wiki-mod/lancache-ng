@@ -4955,11 +4955,9 @@ assert_prebuilt_image_platform_supported() {
     local -a platforms=()
     host_arch_and_platform arch platform
     built=$(lancache_sot_value platforms build_matrix) || exit $?
-    built="${built#[}"
-    built="${built%]}"
     list_items_into platforms "${built}"
     list_has "${platform}" "${platforms[@]}" \
-        || die "LanCache-NG builds no images for this host's architecture ${arch} (${platform}); images exist for ${built}. Nothing was changed."
+        || die "LanCache-NG builds no images for this host's architecture ${arch} (${platform}); images exist for ${built// /, }. Nothing was changed."
     print_ok "Host architecture ${arch} maps to image platform ${platform}"
 }
 
@@ -5562,8 +5560,8 @@ lancache_release_rows() {
             if (p[3] == "ref") print "ref", p[2], $2
             if (p[3] == "source_ref") print "source", p[2], $2
             if (p[3] == "former_names") {
-                gsub(/^\[|\] *$/, "", $2); m = split($2, list, / *, */)
-                for (i = 1; i <= m; i++) if (list[i] != "") print "former", list[i], p[2]
+                m = split($2, list, " ")
+                for (i = 1; i <= m; i++) print "former", list[i], p[2]
             }
         }
         n == 2 && p[1] == "retired_channels" { print "retired", p[2], $2 }' <<< "${rows}") \
@@ -5756,7 +5754,10 @@ lancache_image_ref_vars() {
 # From: Issue #1683 | PR #2044
 sot_values_at() {
     awk -v at="$1" '
-        function unq(v) { sub(/^"/, "", v); sub(/"$/, "", v); return v }
+        function unq(v) {
+            if (v ~ /^\[.*\] *$/) { gsub(/^\[ *| *\] *$/, "", v); gsub(/ *, */, " ", v) }
+            sub(/^"/, "", v); sub(/"$/, "", v); return v
+        }
         /^ *(#|$)/ { next }
         { depth = match($0, /[^ ]/) - 1; line = substr($0, depth + 1); level = depth / 2
           if (line ~ /^- /) { path = up[level - 1] "[]"; val = substr(line, 3) }
