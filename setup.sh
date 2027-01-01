@@ -3685,7 +3685,7 @@ stack_compose() {
     # What: compose gets the real path, not the link
     # Why: labels and bind sources name one dir per stack
     # From: Issue #1683 | PR #2017
-    real=$(physical_dir "${install_dir}") || exit $?
+    real=$(realpath -e -- "${install_dir}") || exit $?
     [[ ! "${env_file%/*}" -ef "${real}" ]] || env_file="${real}/${env_file##*/}"
     install_dir="${real}"
     files=(-f "${install_dir}/docker-compose.yml")
@@ -4447,13 +4447,6 @@ channel_ref_commit() {
     git -C "${repo_dir}" fetch --quiet origin "${ref}" \
         && git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
     die "Branch, tag or commit '${ref}' is not on origin of ${repo_dir}; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
-}
-
-# What: the real path of dir $1, links resolved
-# Why: BusyBox lacks realpath -m before the requirements
-# From: Issue #1683 | PR #2017
-physical_dir() {
-    { cd -- "$1" && pwd -P; } || die "Cannot resolve the directory $1 (exit $?)."
 }
 
 # What: repo root of a deploy/prod dir, links resolved
@@ -11461,15 +11454,7 @@ assert_primary_host_free() {
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local own dir dirs cname rows owner unit_dir blocking_unit_name
-    # What: a new secondary has no dir yet, only a path
-    # Why: physical_dir enters the dir, so it must exist
-    # From: Issue #1683 | PR #2017
-    if [[ -d "$1" ]]; then
-        own=$(physical_dir "$1") || exit $?
-    else
-        own="$(pwd -P)/$1" || exit $?
-    fi
+    local dir dirs cname rows owner unit_dir blocking_unit_name
     # What: settings of an install below the state root
     # Why: a stopped primary has no container to find
     # From: Issue #1683 | PR #2017
@@ -11484,7 +11469,7 @@ assert_secondary_host_free() {
         ! has_settings_file "${dir}" \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done <<< "${dirs}"
-    [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" ]] || is_channel_root_dir "${own}" \
+    [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" ]] || { [[ -n "$1" ]] && is_channel_root_dir "$1"; } \
         || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
     # What: the stack unit of an install in any directory
     # Why: an in-place install keeps no settings in the root
@@ -11501,7 +11486,7 @@ assert_secondary_host_free() {
     # What: --rotate may find its own container
     # Why: same compose dir = this secondary, not another
     # From: Issue #1683 | PR #2017
-    [[ "${owner}" = "${own}" ]] && return 0
+    [[ -n "$1" && "${owner}" -ef "$1" ]] && return 0
     cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
     die "This host already runs a lancache system: container ${cname} (compose dir: ${owner:-unknown}). Install the secondary on another host, or remove that container first."
 }
@@ -11547,7 +11532,7 @@ own_secondary_dir() {
         [[ "${dir_settings}" = "${dir}" ]] || dir_name=$(secondary_name_of "${dir}") || dir_name=""
     fi
     if [[ "${dir_name}" = "${name}" ]]; then
-        dir=$(physical_dir "${dir}") || exit $?
+        dir=$(realpath -e -- "${dir}") || exit $?
         printf '%s\n' "${dir}"
         return 0
     fi
@@ -11562,7 +11547,7 @@ own_secondary_dir() {
     for dir in "${name}" .; do
         [[ -f "${dir}/docker-compose.yml" ]] || continue
         install_dir_is secondary "${dir}" || continue
-        dir=$(physical_dir "${dir}") || exit $?
+        dir=$(realpath -e -- "${dir}") || exit $?
         dir_name=$(secondary_name_of "${dir}") || continue
         [[ "${dir_name}" != "${name}" ]] || found+=("${dir}")
     done
@@ -11657,7 +11642,7 @@ cmd_secondary() {
         # What: the real path of this dir, not a dot
         # Why: the settings dir is found by the full path
         # From: Issue #1683 | PR #2044
-        cwd_phys=$(physical_dir .) || exit $?
+        cwd_phys=$(realpath -e -- .) || exit $?
         if [[ "${rotate}" -eq 1 ]] && install_dir_is secondary "${cwd_phys}"; then
             name_default=$(secondary_name_of "${cwd_phys}") || exit $?
         fi
@@ -11822,7 +11807,7 @@ cmd_secondary() {
         # Why: current is elsewhere on the way back
         # From: Issue #1683 | PR #2017
         if is_prod_stack_path "${found}"; then
-            move_from=$(physical_dir "${found}") || exit $?
+            move_from=$(realpath -e -- "${found}") || exit $?
         fi
     fi
     local host_addrs=""
