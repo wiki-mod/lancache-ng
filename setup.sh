@@ -4003,11 +4003,23 @@ convergence_on_command() {
     printf '%s && %s\n' "${enable}" "${start}"
 }
 
+# What: words that start or stop ($3) dir $2 by setup.sh $1
+# Why: hints and units share them; each quotes its own way
+# From: Issue #1683 | PR #2044
+stack_command_words() {
+    local action="up -d"
+    [[ "$3" = start ]] || action=down
+    printf '%s compose %s %s\n' "$1" "$2" "${action}"
+}
+
 # What: the command that starts stack dir $1 by setup.sh $2
 # Why: every hint names the same one, with quoted paths
 # From: Issue #1683 | PR #2044
 stack_start_command() {
-    printf '%q compose %q up -d\n' "${2:-${SETUP_SH}}" "$1"
+    local setup_sh dir
+    printf -v setup_sh '%q' "${2:-${SETUP_SH}}"
+    printf -v dir '%q' "$1"
+    stack_command_words "${setup_sh}" "${dir}" start
 }
 
 # What: the stack and converge units run and start at boot
@@ -4059,7 +4071,7 @@ start_stack_units() {
 # Why: the unit may belong to another install on this host
 # From: Issue #1683 | PR #2017
 stack_unit_install_dir() {
-    local init_file out rc=0
+    local init_file out rc=0 words
     host_unit_exists "${STACK_UNIT}" || return 0
     case "$(host_service_manager)" in
         systemd)
@@ -4069,7 +4081,8 @@ stack_unit_install_dir() {
             ;;
         openrc)
             init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
-            sed -n 's/^[[:space:]].* compose \(.*\) up -d$/\1/;t found;d;:found;s/\\\(.\)/\1/g;p' "${init_file}" \
+            words=$(stack_command_words '.*' '\(.*\)' start) || exit $?
+            sed -n "s/^[[:space:]]${words}\$/\\1/"';t found;d;:found;s/\\\(.\)/\1/g;p' "${init_file}" \
                 || die "Failed to read ${init_file} (exit $?)."
             ;;
         *) ;;
@@ -4106,7 +4119,7 @@ systemd_word() {
 # Why: OpenRC has no timers, so loops stand in for them
 # From: Issue #1683 | PR #1858
 write_lancache_openrc_services() {
-    local stack_dir="$1" setup_sh defaults log_dir stop_seconds
+    local stack_dir="$1" setup_sh defaults log_dir stop_seconds start_words stop_words
     local name job init_file
     setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
     defaults=$(runtime_defaults_list) || exit $?
@@ -4117,7 +4130,8 @@ write_lancache_openrc_services() {
     # From: Issue #1683 | PR #2017
     printf -v setup_sh '%q' "${setup_sh}"
     printf -v stack_dir '%q' "${stack_dir}"
-    local compose="${setup_sh} compose ${stack_dir}"
+    start_words=$(stack_command_words "${setup_sh}" "${stack_dir}" start) || exit $?
+    stop_words=$(stack_command_words "${setup_sh}" "${stack_dir}" stop) || exit $?
     # What: "stop" notes when Docker stops along with it
     # Why: the tick then starts the stack again with Docker
     # From: Issue #1683 | PR #2044
@@ -4132,7 +4146,7 @@ depend() {
 
 start() {
 	ebegin "Starting LanCache-NG"
-	${compose} up -d
+	${start_words}
 	eend \$?
 }
 
@@ -4145,7 +4159,7 @@ stop() {
 	if service_stopping ${DOCKER_UNIT%.*}; then
 		mkdir -p ${STACK_STOPPED_BY_DOCKER%/*} && : > ${STACK_STOPPED_BY_DOCKER}
 	fi
-	${compose} down
+	${stop_words}
 	eend \$?
 }
 EOF
@@ -4176,7 +4190,7 @@ EOF
 # Why: compose needs Docker, so the units start after it
 # From: Issue #1683 | PR #1858
 write_lancache_systemd_units() {
-    local stack_dir="$1" setup_sh unit_dir
+    local stack_dir="$1" setup_sh unit_dir start_words stop_words
     local docker_unit="${DOCKER_UNIT}" timer_target="timers.target" defaults
     local converge_minutes boot_minutes restart_seconds update_calendar update_spread
     setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
@@ -4193,7 +4207,8 @@ write_lancache_systemd_units() {
     local work_dir="${stack_dir//%/%%}"
     setup_sh=$(systemd_word "${setup_sh}" 1) || exit $?
     stack_dir=$(systemd_word "${stack_dir}") || exit $?
-    local compose="${setup_sh} compose ${stack_dir}"
+    start_words=$(stack_command_words "${setup_sh}" "${stack_dir}" start) || exit $?
+    stop_words=$(stack_command_words "${setup_sh}" "${stack_dir}" stop) || exit $?
     write_file_atomically "${unit_dir}/${STACK_UNIT}" 0644 <<EOF || exit $?
 [Unit]
 Description=LanCache-NG
@@ -4204,8 +4219,8 @@ Requires=${docker_unit}
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=${work_dir}
-ExecStart=${compose} up -d
-ExecStop=${compose} down
+ExecStart=${start_words}
+ExecStop=${stop_words}
 Restart=on-failure
 RestartSec=${restart_seconds}
 
