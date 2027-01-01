@@ -738,11 +738,12 @@ The `proxy` service publishes its ports on Docker's default bridge network
 The SOT sets `docker_userland_proxy: false`. `setup.sh install` and `setup.sh
 update` apply it to `docker_daemon_json` (`ensure_docker_userland_proxy`) after
 a confirmation and restart Docker once; without a terminal they leave Docker
-unchanged. With `userland-proxy: true` (Docker's default) published ports go
-through `docker-proxy`. Unverified: `docker-proxy` may
-present the container with a rewritten source address, which would turn the
-source-address allowlist `PROXY_ALLOWED_CLIENT_CIDRS` into an all-or-nothing
-filter instead of a per-client filter. The test below decides it.
+unchanged. The old file stays beside it as `daemon.json.pre-userland-proxy-<UTC
+time>`. With `userland-proxy: true` (Docker's default) published ports go
+through `docker-proxy`. Unverified: `docker-proxy` may present the container
+with a rewritten source address, which would turn the source-address allowlist
+`PROXY_ALLOWED_CLIENT_CIDRS` into an all-or-nothing filter instead of a
+per-client filter. The test below decides it.
 
 Test on a deployment host, not on a busy shared runner: the change needs a
 Docker daemon restart that stops every running container.
