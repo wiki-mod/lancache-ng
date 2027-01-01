@@ -4803,9 +4803,6 @@ sot_compose_env() {
     local -a words=()
     keys=$(lancache_sot_value compose_keys runtime) || exit $?
     list=$(runtime_defaults_list) || exit $?
-    # What: key lists split by read -a, no glob
-    # Why: an unquoted loop word would expand * or ?
-    # From: Issue #1683 | PR #1858
     list_items_into words "${keys}"
     for key in "${words[@]}"; do
         value=$(runtime_default_in "${list}" "${key}") || exit $?
@@ -11474,8 +11471,8 @@ assert_primary_host_free() {
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
     local own dir dirs cname rows owner unit_dir blocking_unit_name
-    # What: the physical path of the secondary dir, by cd
-    # Why: BusyBox lacks realpath -m before the requirements
+    # What: a new secondary has no dir yet, only a path
+    # Why: physical_dir enters the dir, so it must exist
     # From: Issue #1683 | PR #2017
     if [[ -d "$1" ]]; then
         own=$(physical_dir "$1") || exit $?
