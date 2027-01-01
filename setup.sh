@@ -6106,7 +6106,7 @@ _channel_refs_round() {
 lancache_image_refs_fingerprint() {
     local refs="$1" sum
     [[ -n "${refs}" ]] || return 0
-    sum=$(LC_ALL=C sort <<< "${refs}" | sha256sum) || die "Failed to fingerprint the image pins (exit $?)."
+    sum=$(sort <<< "${refs}" | sha256sum) || die "Failed to fingerprint the image pins (exit $?)."
     printf 'refs-%s\n' "${sum:0:12}"
 }
 
