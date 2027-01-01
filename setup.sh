@@ -9024,7 +9024,7 @@ install_repo_follow_channel() {
     # What: older code runs as a child, told to stay there
     # Why: it takes the newest code, which comes back here
     # From: Issue #1683 | PR #2044
-    if [[ -z "${LANCACHE_SETUP_GIT_REF:-}${LANCACHE_IMAGE_TAG:-}" ]] \
+    if [[ -z "${LANCACHE_SETUP_GIT_REF:-}" && ( -z "${LANCACHE_IMAGE_TAG:-}" || "${1:-}" != update ) ]] \
         && ! setup_sh_defines "${dir}/setup.sh" channel_follows_images; then
         OLDER_CODE_BRANCH=$(checkout_branch_name "${dir}") || exit $?
         OLDER_CODE_SETTINGS=$(settings_checksum "${dir}") || exit $?
@@ -9060,11 +9060,11 @@ older_code_exit() {
     else
         LANCACHE_UPDATE_OLD_SHA=""
     fi
-    # What: the checkout goes back to its channel branch
+    # What: back to its channel branch; with a tag to none
     # Why: no update moves a branch named by a commit
     # From: Issue #1683 | PR #2044
-    git -C "${dir}" checkout -q "${OLDER_CODE_BRANCH}" \
-        || { print_error "${dir} did not go back to branch ${OLDER_CODE_BRANCH} (exit $?); setup.sh update needs it there."; return 1; }
+    git -C "${dir}" checkout -q "${OLDER_CODE_BRANCH:---detach}" \
+        || { print_error "${dir} did not go back to ${OLDER_CODE_BRANCH:+branch }${OLDER_CODE_BRANCH:-no branch} (exit $?); setup.sh update needs it there."; return 1; }
     ! git_ref_exists "${dir}" "refs/heads/${commit}" || git -C "${dir}" branch -q -D "${commit}" \
         || { print_error "The branch ${commit} in ${dir} could not be removed (exit $?)."; return 1; }
     settings_exit "$1"
