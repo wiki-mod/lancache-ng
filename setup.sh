@@ -210,6 +210,10 @@ readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nat
 # Why: legacy move and PDNS_DIR rename read one name
 # From: Issue #1683 | PR #2020
 readonly LEGACY_PDNS_SUBDIR=pdns-standard
+# What: old settings per service: folder, operator's ending
+# Why: the move of their values and git checks name one set
+# From: Issue #1683 | PR #2044
+readonly LEGACY_SETTINGS_DIR=config/prod LEGACY_LOCAL_SUFFIX=.local.env
 # What: per-service health baseline, filled before update
 # Why: gate fails only on healthy-to-unhealthy regressions
 # From: Issue #1683 | PR #1858
@@ -4849,7 +4853,7 @@ adopt_moved_config_prod_keys() {
     # From: Issue #1683 | PR #1858
     while read -r svc key target; do
         [[ "${step}" != aside ]] || break
-        local_env="${repo_root}/config/prod/${svc}.local.env"
+        local_env="${repo_root}/${LEGACY_SETTINGS_DIR}/${svc}${LEGACY_LOCAL_SUFFIX}"
         env_raw_assignments "${key}" "${local_env}" exists only || continue
         if [[ "${step}" = drop ]]; then
             remove_env_key "${key}" "${local_env}" || exit $?
@@ -4875,9 +4879,9 @@ adopt_moved_config_prod_keys() {
     # What: an emptied legacy <svc>.local.env is deleted
     # Why: AG-SETUP-001: config/prod files must be deleted
     # From: Issue #1683 | PR #1858
-    local dir="${repo_root}/config/prod" file left joined
+    local dir="${repo_root}/${LEGACY_SETTINGS_DIR}" file left joined
     [[ -d "${dir}" ]] || return 0
-    for file in "${dir}"/*.local.env; do
+    for file in "${dir}"/*"${LEGACY_LOCAL_SUFFIX}"; do
         [[ -f "${file}" ]] || continue
         # What: aside: install keeps the file, renamed
         # Why: an update must not undo the new answers
@@ -4916,7 +4920,7 @@ retire_old_settings() {
 config_prod_edited_files() {
     local repo_root="$1"
     [[ -e "${repo_root}/.git" ]] || return 0
-    git -C "${repo_root}" diff --name-only HEAD -- 'config/prod/*.env' \
+    git -C "${repo_root}" diff --name-only HEAD -- "${LEGACY_SETTINGS_DIR}/*.env" \
         || die "Failed to list edited config/prod files in ${repo_root} (exit $?)."
 }
 
@@ -4929,9 +4933,9 @@ adopt_config_prod_edits() {
     list=$(config_prod_edited_files "${repo_root}") || exit $?
     mapfile -t changed <<< "${list}" || exit $?
     for rel in "${changed[@]}"; do
-        [[ -n "${rel}" && "${rel}" != *.local.env ]] || continue
+        [[ -n "${rel}" && "${rel}" != *"${LEGACY_LOCAL_SUFFIX}" ]] || continue
         template="${repo_root}/${rel}"
-        local_env="${template%.env}.local.env"
+        local_env="${template%.env}${LEGACY_LOCAL_SUFFIX}"
         in_head=$(git -C "${repo_root}" ls-tree --name-only HEAD -- "${rel}") \
             || die "Failed to look up ${rel} in HEAD of ${repo_root} (exit $?)."
         if [[ -z "${in_head}" ]]; then
@@ -8818,7 +8822,7 @@ channel_checkout_target() {
     # What: config/prod edits do not hold the code back
     # Why: the update moves them before it moves the code
     # From: Issue #1683 | PR #2020
-    changes=$(git_tracked_changes "${repo_dir}" ':!config/prod/*.env') || exit $?
+    changes=$(git_tracked_changes "${repo_dir}" ":!${LEGACY_SETTINGS_DIR}/*.env") || exit $?
     if [[ -n "${changes}" ]]; then
         print_warn "Checkout ${repo_dir} has local changes; repository not updated:"$'\n'"${changes}" >&2
         return 0
