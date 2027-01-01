@@ -1024,7 +1024,7 @@ is_setting_number() {
 # Why: cache and Kea data dirs must be absolute paths
 # From: Issue #1683 | PR #1858
 is_absolute_path() {
-    [[ -n "${1:-}" && "$1" == /* ]]
+    [[ "${1:-}" == /* ]]
 }
 
 # What: true if the value is a valid IPv4 ending in .0
@@ -1661,7 +1661,7 @@ detect_lan_ip() {
     probe=$(prod_env_default ROUTE_PROBE_TARGET) || exit $?
     if routes=$(ip -4 route get "${probe%:*}"); then
         ip=$(awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}' <<< "${routes}") || exit $?
-        if [[ -n "${ip}" ]] && is_valid_ipv4 "${ip}"; then
+        if is_valid_ipv4 "${ip}"; then
             printf '%s\n' "${ip}"
             return 0
         fi
@@ -1670,7 +1670,7 @@ detect_lan_ip() {
     addrs=$(host_ipv4_addresses lan) \
         || { print_host_addresses_failed "$?"; return 2; }
     ip=$(awk 'NR == 1 { print $1 }' <<< "${addrs}") || exit $?
-    if [[ -n "${ip}" ]] && is_valid_ipv4 "${ip}"; then
+    if is_valid_ipv4 "${ip}"; then
         printf '%s\n' "${ip}"
         return 0
     fi
@@ -6444,7 +6444,7 @@ migrate_env_for_update() (
         DHCP_PROXY_ROUTER DHCP_NTP_SERVERS DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME
         DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS
         DHCP_PROXY_PXE_BOOT_FILENAME_UEFI)
-    local state_keys state_key state_sub state_sub_dir legacy_path
+    local state_keys state_key state_sub state_sub_dir legacy_path secret_rows secret_key
     local state_dir legacy_ca_root
     local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
     local required_keys required_key required_value
@@ -7742,7 +7742,6 @@ cmd_restore() (
         make_dir "${cache_dir}"
     fi
     print_ok "Files restored from ${archive}"
-
 
     # What: runs migration and config check in a subshell
     # Why: a die must not skip the stack_stopped reset
