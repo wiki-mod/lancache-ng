@@ -7197,14 +7197,14 @@ guard_project_is_own() {
     while IFS='|' read -r container working_dir; do
         [[ -n "${container}" ]] || continue
         [[ -n "${working_dir}" ]] \
-            || die "Refusing to ${action}: container ${container} of compose project '${project}' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm ${container}', then ${action} again."
+            || die "Refusing to ${action}: container ${container} of compose project '${project}' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm -f ${container}', then ${action} again."
         working_dir=$(realpath -m "${working_dir}") || exit $?
         # What: root, latest and nightly are one install
         # Why: their stack and data are one; a label may lag
         # From: Issue #1683 | PR #1858
         is_same_channel_install "${working_dir}" "${install_dir}" && continue
         if [[ "${working_dir}" != "${install_dir}" ]]; then
-            die "Refusing to ${action} ${install_dir}: compose project '${project}' has containers at ${working_dir}. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use ${working_dir} instead, or remove its containers first (cd \"${working_dir}\" && docker compose down)."
+            die "Refusing to ${action} ${install_dir}: compose project '${project}' has containers at ${working_dir}. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use ${working_dir} instead, or remove its containers first; the volumes stay: (cd / && docker compose -p ${project} down)"
         fi
     done <<< "${containers}"
 }
