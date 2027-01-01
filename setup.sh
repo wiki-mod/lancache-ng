@@ -3893,7 +3893,7 @@ migrate_legacy_ca() {
             # Why: the CA moves it on with each new cert
             # From: Issue #1683 | PR #1858
             [[ "${f##*/}" != ca.srl ]] || continue
-            cmp -- "${f}" "${dest}/${to}" \
+            yes_no_or_die "${dest}/${to}" cmp -- "${f}" "${dest}/${to}" \
                 || die "${dest}/${to} is not the CA file ${f}; the CA in ${dest} was not changed. Keep one of the two, then run setup.sh again."
         done
     done
@@ -8767,10 +8767,7 @@ stack_update_step() {
 # Why: a detached checkout may move, a named one may not
 # From: Issue #1683 | PR #1858
 checkout_branch_name() {
-    local repo_dir="$1" branch="" rc=0
-    branch=$(git -C "${repo_dir}" symbolic-ref --quiet --short HEAD) || rc=$?
-    [[ "${rc}" -le 1 ]] || die "Failed to read the branch of ${repo_dir} (exit ${rc})."
-    printf '%s\n' "${branch}"
+    yes_no_or_die "the branch of $1" git -C "$1" symbolic-ref --quiet --short HEAD || return 0
 }
 
 # What: clones the code into dir $1, from local repo $2
@@ -9471,7 +9468,7 @@ update_code_plan() {
         # What: staying code is updated by its own setup.sh
         # Why: other setup.sh code does not fit its compose
         # From: Issue #1683 | PR #2020
-        [[ ! -f "${_plan_repo}/setup.sh" ]] || cmp -s "${SCRIPT_DIR}/setup.sh" "${_plan_repo}/setup.sh" \
+        [[ ! -f "${_plan_repo}/setup.sh" ]] || yes_no_or_die "${_plan_repo}/setup.sh" cmp -s -- "${SCRIPT_DIR}/setup.sh" "${_plan_repo}/setup.sh" \
             || die "The code in ${_plan_repo} stays as it is, and ${SCRIPT_DIR}/setup.sh is another version. Clear the reason above and rerun, or run ${_plan_repo}/setup.sh update ${install_dir}. The stack was not changed."
         return 0
     fi
