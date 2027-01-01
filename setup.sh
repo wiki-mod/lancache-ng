@@ -59,6 +59,10 @@ readonly LOCK_SUFFIX=.lock
 # Why: the services read the overrides by the same name
 # From: Issue #1683 | PR #2044
 readonly OVERRIDE_SUFFIX=.local
+# What: folder of the volume archives inside a backup
+# Why: backup, check and restore must name the same one
+# From: Issue #1683 | PR #2044
+readonly VOLUME_ARCHIVE_DIR=docker-volumes
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
@@ -7134,20 +7138,29 @@ unpack_tar() {
     tar -C "$2" -xpf "$1"
 }
 
+# What: the volume archives in dir $1, sorted; $2 for errors
+# Why: the check must read what the restore will unpack
+# From: Issue #1683 | PR #2044
+volume_archives() {
+    local archives
+    [[ -d "$1" ]] || return 0
+    archives=$(find "$1" -maxdepth 1 -type f -name '*.tar') \
+        || die "Failed to list the volume archives in $1 (exit $?).${2:+ $2}"
+    sort <<< "${archives}"
+}
+
 # What: wipes each volume and replaces it from its archive
 # Why: skipping would restore an incomplete stack
 # From: Issue #1683 | PR #1858
 restore_compose_volumes() {
     local install_dir="$1" volume_root="$2" volume archive archives dir
     if [[ ! -d "${volume_root}" ]]; then
-        print_skip "Restoring Docker volumes: the backup holds no docker-volumes directory"
+        print_skip "Restoring Docker volumes: the backup holds no ${VOLUME_ARCHIVE_DIR} directory"
         return 0
     fi
     compose_stack_available "${install_dir}" \
         || die "Backup contains Docker volume payloads, but ${install_dir} has no docker-compose.yml or Docker is not available. Check the restored files and Docker, then restore again."
-    archives=$(find "${volume_root}" -maxdepth 1 -type f -name '*.tar') \
-        || die "Failed to list the volume archives in ${volume_root} (exit $?)."
-    archives=$(sort <<< "${archives}") || exit $?
+    archives=$(volume_archives "${volume_root}") || exit $?
     while IFS= read -r archive; do
         [[ -n "${archive}" ]] || continue
         volume="$(basename "${archive}" .tar)" || exit $?
@@ -7455,7 +7468,7 @@ cmd_backup() (
         copy_with_attributes "${path}" "${unpacked}/rootfs/${rel}"
         print_ok "Included: ${path}"
     done < "${unpacked}/manifest.txt" || exit $?
-    backup_compose_volumes "${install_dir}" "${unpacked}/docker-volumes" "${mode}"
+    backup_compose_volumes "${install_dir}" "${unpacked}/${VOLUME_ARCHIVE_DIR}" "${mode}"
 
     cat > "${unpacked}/README.txt" <<EOF || die "Failed to write ${unpacked}/README.txt."
 LanCache-NG backup created at ${stamp} UTC
@@ -7534,8 +7547,7 @@ check_unpacked_backup() {
     local unchanged="Nothing was stopped or changed."
     [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
     [[ -f "${env_file}" ]] || die "The backup has no .env of its stack. ${unchanged}"
-    archives=$(find "${backup_dir}" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
-        || die "Failed to list the volume archives of the backup (exit $?). ${unchanged}"
+    archives=$(volume_archives "${backup_dir}/${VOLUME_ARCHIVE_DIR}" "${unchanged}") || exit $?
     if [[ -n "${archives}" ]]; then
         command_available docker || die "The backup holds Docker volumes, but Docker is not available here. ${unchanged}"
         while IFS= read -r archive; do
@@ -7721,7 +7733,7 @@ cmd_restore() (
         fi
         copy_with_attributes "${root}/${rel}" "${target}"
     done < "${backup_dir}/manifest.txt" || exit $?
-    restore_compose_volumes "${install_dir}" "${backup_dir}/docker-volumes"
+    restore_compose_volumes "${install_dir}" "${backup_dir}/${VOLUME_ARCHIVE_DIR}"
     # What: creates the cache dir when the host has none
     # Why: a config backup leaves it out; a mount needs it
     # From: Issue #1683 | PR #2044
