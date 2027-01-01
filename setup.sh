@@ -11375,7 +11375,7 @@ assert_primary_host_free() {
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local dir dirs cname rows owner unit_dir blocking_unit_name
+    local dir dirs cname rows owner unit_dir held=""
     # What: settings of an install below the state root
     # Why: a stopped primary has no container to find
     # From: Issue #1683 | PR #2017
@@ -11387,19 +11387,20 @@ assert_secondary_host_free() {
         [[ -z "$1" || ! "${dir}" -ef "$1" ]] || continue
         same_secondary "${dir}" "$1" && continue
         dir=$(stack_settings_dir "${dir}") || exit $?
-        ! has_settings_file "${dir}" \
-            || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
+        ! has_settings_file "${dir}" || { held="settings in ${dir}"; break; }
     done <<< "${dirs}"
-    [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" ]] || { [[ -n "$1" ]] && is_channel_root_dir "$1"; } \
-        || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
+    [[ -n "${held}" || ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" ]] || { [[ -n "$1" ]] && is_channel_root_dir "$1"; } \
+        || held="${DEFAULT_INSTALL_DIR}/docker-compose.yml"
     # What: the stack unit of an install in any directory
     # Why: an in-place install keeps no settings in the root
     # From: Issue #1683 | PR #2017
     unit_dir=$(stack_unit_install_dir) || exit $?
-    if host_unit_exists "${STACK_UNIT}" && ! same_secondary "${unit_dir}" "$1"; then
-        blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
-        die "This host holds a LanCache-NG install (host service ${blocking_unit_name}). A secondary needs its own host; nothing was changed."
+    if [[ -z "${held}" ]] && host_unit_exists "${STACK_UNIT}" && ! same_secondary "${unit_dir}" "$1"; then
+        held=$(host_unit_name "${STACK_UNIT}") || exit $?
+        held="host service ${held}"
     fi
+    [[ -z "${held}" ]] \
+        || die "This host holds a LanCache-NG install (${held}). A secondary needs its own host; nothing was changed."
     dns_container_into rows || return 0
     [[ -n "${rows}" ]] || return 0
     owner=${rows#*|}
