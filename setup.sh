@@ -25,13 +25,6 @@ export LANG=C LC_ALL=C
 # From: Issue #1683 | PR #2020
 umask 022 || exit $?
 
-# What: this run uses the code dir $1 from here on
-# Why: calls and messages must name one setup.sh
-# From: Issue #1683 | PR #2044
-use_code_dir() {
-    SCRIPT_DIR="$1" SETUP_SH="$1/setup.sh"
-}
-
 # What: directory of this setup.sh; /dev/null from a pipe
 # Why: no path built on it may exist when run from a pipe
 # From: Issue #1683 | PR #2017
@@ -39,7 +32,6 @@ SCRIPT_DIR=/dev/null SETUP_SH=setup.sh
 if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
     SCRIPT_DIR=$(dirname -- "${BASH_SOURCE[0]}") || exit $?
     SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
-    use_code_dir "${SCRIPT_DIR}"
 fi
 # What: the units this script manages
 # Why: start, stop, checks and messages must name one unit
@@ -12079,6 +12071,13 @@ secondary_go_back() {
     fi
 }
 
+# What: this run uses the code dir $1 from here on
+# Why: calls and messages must name one setup.sh
+# From: Issue #1683 | PR #2044
+use_code_dir() {
+    SCRIPT_DIR="$1" SETUP_SH="$1/setup.sh"
+}
+
 # What: loads the SOT of SCRIPT_DIR and the prod paths
 # Why: after a code switch the old SOT values are wrong
 # From: Issue #1683 | PR #2017
@@ -12935,6 +12934,7 @@ cmd_install() {
 }
 
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
+[[ "${SCRIPT_DIR}" = /dev/null ]] || use_code_dir "${SCRIPT_DIR}"
 
 # What: every command once: needs, flags, value flags, words
 # Why: root check, help, typos and start read one line
