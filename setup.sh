@@ -3534,12 +3534,20 @@ env_is_secondary() {
     [[ "${stored}" = "${secondary}" ]]
 }
 
+# What: the code dir of stack dir $1, links kept
+# Why: commands and units go on naming the link current
+# From: Issue #1683 | PR #2044
+stack_code_dir() {
+    printf '%s\n' "${1%/"${PROD_STACK_REL}"}"
+}
+
 # What: true when git tracks the .env of stack dir $1
 # Why: a v0.3 .env is a git template; a write blocks git
 # From: Issue #1683 | PR #2044
 git_tracks_env() {
-    local tracked
-    [[ -e "${1%/"${PROD_STACK_REL}"}/.git" ]] || return 1
+    local tracked code
+    code=$(stack_code_dir "$1") || exit $?
+    [[ -e "${code}/.git" ]] || return 1
     tracked=$(git -C "$1" ls-files -- .env) \
         || die "Failed to read the git index of $1 (exit $?)."
     [[ -n "${tracked}" ]]
@@ -4072,7 +4080,8 @@ stack_unit_install_dir() {
 # Why: current may leave the channel dir this run comes from
 # From: Issue #1683 | PR #2017
 unit_setup_sh() {
-    local root="${1%/"${PROD_STACK_REL}"}"
+    local root
+    root=$(stack_code_dir "$1") || exit $?
     [[ "${root}" != "$1" ]] || root="${SCRIPT_DIR}"
     printf '%s/setup.sh\n' "${root}"
 }
@@ -4398,7 +4407,7 @@ physical_dir() {
 deploy_prod_repo_root() {
     local dir
     dir=$(realpath -m -- "$1") || exit $?
-    printf '%s\n' "${dir%/"${PROD_STACK_REL}"}"
+    stack_code_dir "${dir}"
 }
 
 # What: the checkout whose old files an update takes over
@@ -7119,7 +7128,9 @@ restore_compose_volumes() {
 is_same_channel_install() {
     local a="$1" b="$2"
     { is_prod_stack_path "${a}" && is_prod_stack_path "${b}"; } || return 1
-    is_channel_layout_repo "${a%/"${PROD_STACK_REL}"}" && is_channel_layout_repo "${b%/"${PROD_STACK_REL}"}"
+    a=$(stack_code_dir "${a}") || exit $?
+    b=$(stack_code_dir "${b}") || exit $?
+    is_channel_layout_repo "${a}" && is_channel_layout_repo "${b}"
 }
 
 # What: "id|compose dir" of each container filters select
@@ -7558,11 +7569,12 @@ cmd_restore() (
     # What: a prod stack goes back into a deploy/prod only
     # Why: update takes a stack in the root for a v0.3 one
     # From: Issue #1683 | PR #2044
+    archived_code=$(stack_code_dir "${archived_install}") || exit $?
     if is_prod_stack_path "${archived_install}" && ! is_prod_stack_path "${install_dir}"; then
         if [[ -z "${2:-}" ]] && is_channel_layout_repo "${SCRIPT_DIR}"; then
             install_dir="${PROD_STACK_DIR}"
         else
-            die "The backup is of a stack in ${archived_install}, and ${install_dir} is no place for one. Put the code in ${archived_install%/"${PROD_STACK_REL}"}, for example with git clone, then run its setup.sh restore with this archive and ${archived_install}. Nothing was changed."
+            die "The backup is of a stack in ${archived_install}, and ${install_dir} is no place for one. Put the code in ${archived_code}, for example with git clone, then run its setup.sh restore with this archive and ${archived_install}. Nothing was changed."
         fi
     fi
     rel_install="${archived_install#/}"
@@ -7607,7 +7619,7 @@ cmd_restore() (
     if [[ "${archived_settings}" != "${root}/${rel_install}" ]]; then
         new_settings=$(secondary_settings_dir "${install_dir}") || exit $?
         [[ "${new_settings}" != "${install_dir}" ]] \
-            || die "The backup keeps its settings in ${archived_settings#"${root}"}, and a stack in ${install_dir} does not read them. Put the code in ${archived_install%/"${PROD_STACK_REL}"}, then restore into ${archived_install}. Nothing was changed."
+            || die "The backup keeps its settings in ${archived_settings#"${root}"}, and a stack in ${install_dir} does not read them. Put the code in ${archived_code}, then restore into ${archived_install}. Nothing was changed."
     fi
     keep_tracked_env "${root}/${rel_install}" "${install_dir}"
 
@@ -7707,7 +7719,7 @@ cmd_restore() (
         # What: current names the restored channel dir
         # Why: the documented commands start through current
         # From: Issue #1683 | PR #2044
-        repo_root="${install_dir%/"${PROD_STACK_REL}"}"
+        repo_root=$(stack_code_dir "${install_dir}") || exit $?
         link=$(channel_active_link) || exit $?
         if [[ ! -e "${link}" && ! -L "${link}" ]] && is_channel_layout_repo "${repo_root}" \
             && ! is_channel_root_dir "${repo_root}"; then
@@ -11993,7 +12005,7 @@ old_secondary_act() {
 # Why: a way back like any other; the caller reports it
 # From: Issue #1683 | PR #2044
 secondary_go_back() {
-    local old="$1" new="$2" ran="$3" env_file dns_container
+    local old="$1" new="$2" ran="$3" env_file dns_container old_code
     env_file=$(runtime_env_file_for_install_dir "${new}") || return 1
     stack_compose "${new}" "${env_file}" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
     # What: settings and current go back to the old code
@@ -12006,8 +12018,9 @@ secondary_go_back() {
     # What: a link that stays wrong only warns here
     # Why: the old secondary must still get its state back
     # From: Issue #1683 | PR #2044
-    if is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}"; then
-        ( set_active_channel_dir "${old%/"${PROD_STACK_REL}"}" ) \
+    old_code=$(stack_code_dir "${old}") || return 1
+    if is_channel_layout_repo "${old_code}"; then
+        ( set_active_channel_dir "${old_code}" ) \
             || print_warn "Fix the link named above by hand; the return to the old secondary goes on."
     fi
     if ! old_secondary_act start "${old}" "${ran}"; then
