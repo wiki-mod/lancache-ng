@@ -12280,7 +12280,7 @@ cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
     local host_unit_owner detected_ip detect_rc open_ui word own_binds own_dir own_env keep_ip_http state_default
     local auto_update_text dhcp_modes dhcp_card ntp_port ui_loopback ui_user_default
-    local existing_ui_user env_copy install_override rows key
+    local existing_ui_user env_copy install_override rows key registration_token
     local start_now install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses
     local compose_version lan_default suggested DNS_LOCAL_REVERSE_ZONES
@@ -12925,7 +12925,8 @@ cmd_install() {
     # What: show the token a secondary registers with
     # Why: the operator needs it to register a secondary
     # From: Issue #1683 | PR #1980
-    print_values "Secondary DNS" "Token" "${answer[SECONDARY_REGISTRATION_TOKEN]:-}" "Also in" "Admin-UI: DNS, Secondary DNS"
+    registration_token=$(get_env_var SECONDARY_REGISTRATION_TOKEN "${ENV_FILE}") || exit $?
+    print_values "Secondary DNS" "Token" "${registration_token}" "Also in" "Admin-UI: DNS, Secondary DNS"
     # What: an unhealthy start ends with an error
     # Why: a caller must not take it for a finished install
     # From: Issue #1683 | PR #2017
