@@ -1994,14 +1994,14 @@ confirm_flag() {
     ! confirm "$2" "${_default}" || _confirm_flag_ref=1
 }
 
-# What: true if channel $1 is not the release channel
+# What: true if $1 is a channel besides the release one
 # Why: every other channel holds untested daily builds
 # From: Issue #1683 | PR #1858
 is_experimental_channel() {
-    local release asked
-    release=$(lancache_release_rows release) || exit $?
+    local others asked
+    others=$(lancache_other_channels) || exit $?
     asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
-    [[ "${asked}" != "${release}" ]]
+    list_has "${asked}" "${others}"
 }
 
 # What: warns that channel $1 holds untested builds
