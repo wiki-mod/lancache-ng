@@ -51,6 +51,10 @@ DOCKER_UNIT="docker.service"
 # Why: two runs at once stop, write and start each other
 # From: Issue #1683 | PR #2044
 readonly RUN_LOCK=/run/lancache-ng
+# What: ending of the file that flock holds for a file
+# Why: the services lock the .env by the same name
+# From: Issue #1683 | PR #2044
+readonly LOCK_SUFFIX=.lock
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
@@ -3060,26 +3064,26 @@ lock_names() {
 # Why: a nested or exec'd setup.sh must not block itself
 # From: Issue #1683 | PR #2044
 holds_lock() {
-    local holder
+    local holder lock="$1${LOCK_SUFFIX}"
     [[ ":${LANCACHE_LOCKS_HELD:-}:" = *":$1:"* ]] || return 1
     # What: with $2: only if another command holds it
     # Why: a command handed to other code is still itself
     # From: Issue #1683 | PR #2044
     [[ -n "${2:-}" ]] || return 0
-    holder=$(<"$1.lock") || die "Cannot read $1.lock (exit $?)."
+    holder=$(<"${lock}") || die "Cannot read ${lock} (exit $?)."
     ! lock_names "${holder}" "$2"
 }
 
-# What: $2.. under flock of $1.lock; no command: keeps it
+# What: $2.. under the lock of file $1; no command: keeps it
 # Why: two writers at once would lose one change
 # From: Issue #1683 | PR #2017
 with_lock() {
-    local try=0 file fd holder told="" before="${LANCACHE_LOCKS_HELD:-}" start=${SECONDS} rc=0
+    local try=0 file lock fd holder told="" before="${LANCACHE_LOCKS_HELD:-}" start=${SECONDS} rc=0
     if [[ "$1" = --try ]]; then
         try=1
         shift
     fi
-    file="$1"
+    file="$1" lock="$1${LOCK_SUFFIX}"
     shift
     if holds_lock "${file}"; then
         "$@"
@@ -3090,9 +3094,9 @@ with_lock() {
     # Why: the caller's stdin holds the file to write
     # From: Issue #1683 | PR #2017
     [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
-    exec {fd}>>"${file}.lock" || die "Cannot open ${file}.lock (exit $?)."
+    exec {fd}>>"${lock}" || die "Cannot open ${lock} (exit $?)."
     until flock -w 1 "${fd}"; do
-        holder=$(<"${file}.lock") || exit $?
+        holder=$(<"${lock}") || exit $?
         # What: waits for a tick or start, else the SOT time
         # Why: both end soon; a second update must stop
         # From: Issue #1683 | PR #2017
@@ -3105,15 +3109,15 @@ with_lock() {
         exec {fd}>&-
         holder="${holder:-another writer (the Admin UI)}"
         [[ "${try}" = 0 ]] \
-            || { print_skip "${file}.lock is held by: ${holder}"; return 1; }
-        die "${file}.lock is held by: ${holder}. Wait for it to end, then run setup.sh${setup_command:+ ${setup_command}} again."
+            || { print_skip "${lock} is held by: ${holder}"; return 1; }
+        die "${lock} is held by: ${holder}. Wait for it to end, then run setup.sh${setup_command:+ ${setup_command}} again."
     done
     LANCACHE_LOCKS_HELD="${before}:${file}"
     # What: a lock kept to the end names its run
     # Why: a refused or waiting run says who works
     # From: Issue #1683 | PR #2017
     if (( $# == 0 )); then
-        printf '%s (pid %s)\n' "${setup_command}" "$$" > "${file}.lock" || die "Failed to write ${file}.lock (exit $?)."
+        printf '%s (pid %s)\n' "${setup_command}" "$$" > "${lock}" || die "Failed to write ${lock} (exit $?)."
         export LANCACHE_LOCKS_HELD LANCACHE_LOCK_FD="${fd}"
         return 0
     fi
@@ -4873,7 +4877,7 @@ adopt_moved_config_prod_keys() {
         # What: the file goes with its lock file
         # Why: only setup.sh writes config/prod; dir can go
         # From: Issue #1683 | PR #2020
-        rm -f -- "${file}" "${file}.lock" || die "Failed to delete ${file} (exit $?)."
+        rm -f -- "${file}" "${file}${LOCK_SUFFIX}" || die "Failed to delete ${file} (exit $?)."
         print_ok "Deleted the emptied legacy file ${file##*/}"
     done
     remove_empty_dirs_up "${dir%/*}" "${dir##*/}"
@@ -5319,7 +5323,7 @@ begin_settings_change() {
         return 0
     fi
     [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
-    WORK_PATHS+=("$1".{new,new.lock,new.local,before,before.lock,applied})
+    WORK_PATHS+=("$1".{new,"new${LOCK_SUFFIX}",new.local,before,"before${LOCK_SUFFIX}",applied})
     SETTINGS_NEW="$1.new" SETTINGS_BEFORE="$1.before" SETTINGS_STATE=new
     with_lock "$1" copy_with_attributes --content "$1" "${SETTINGS_BEFORE}" "$1 was not changed."
     copy_with_attributes --content "${SETTINGS_BEFORE}" "${SETTINGS_NEW}" "$1 was not changed."
@@ -9158,7 +9162,7 @@ older_code_exit() {
 remove_stack_settings() {
     local dir="$1" active="${2:-}" settings="" f
     [[ -z "${active}" ]] || settings=$(stack_settings_dir "${active}") || return $?
-    for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do
+    for f in "${CHANNEL_STACK_FILES[@]}" ".env${LOCK_SUFFIX}"; do
         if [[ -n "${active}" && "${f}" != .env* && -f "${dir}/${f}" ]] \
             && ! { [[ -f "${settings}/${f}" ]] && yes_no_or_die "${dir}/${f}" cmp -s -- "${dir}/${f}" "${settings}/${f}"; }; then
             print_warn "${dir}/${f} stays: ${settings} does not have it like this. Copy it there if the stack needs it, or remove it."
@@ -9320,7 +9324,7 @@ take_over_v03_data() {
 retire_v03_stack() {
     local old_dir="$1" bundle copy unit_dir
     bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
-    rm -f -- "${old_dir:?}/docker-compose.yml" "${old_dir:?}/.env" "${old_dir:?}/.env.lock" || die "Failed to remove the old stack files in ${old_dir} (exit $?)."
+    rm -f -- "${old_dir:?}/docker-compose.yml" "${old_dir:?}/.env" "${old_dir:?}/.env${LOCK_SUFFIX}" || die "Failed to remove the old stack files in ${old_dir} (exit $?)."
     unit_dir=$(channel_active_stack) || exit $?
     write_lancache_host_services "${unit_dir}" start
     # What: helper scripts go, but not those git tracks
