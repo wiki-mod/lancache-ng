@@ -467,9 +467,9 @@ curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.s
 A branch stays: an `update` without a ref leaves its code alone. Name the
 branch of its channel as the ref, `master` for `latest` or `current_dev` for
 `nightly`, to let it follow the channel again. A tag or a commit counts for
-that one run only: the next `update` without a ref, also a scheduled one, takes
-the code of the channel again. To stay on one release, set
-`LANCACHE_IMAGE_TAG`.
+that one run only: the next `update` without a ref takes the code of the channel
+again, and so does a [scheduled one](#scheduled-automatic-updates) once the
+channel has new images. To stay on one release, set `LANCACHE_IMAGE_TAG`.
 
 `setup.sh install` from a checkout or a release archive takes that code as it
 is: it copies it into the channel's directory and downloads no other code. The
