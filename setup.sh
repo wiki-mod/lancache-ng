@@ -259,6 +259,7 @@ WIZARD_INTROSPECT_LAST_PROMPT=""
 _UPDATE_ENV_FILE=""
 _UPDATE_STACK_DIR=""
 _UPDATE_ENV_RENAMED=0
+_UPDATE_IMAGE_PINS=""
 
 # What: 1 = this host has systemd or OpenRC services
 # Why: a host without them gets the commands to type instead
@@ -8453,7 +8454,8 @@ wait_for_whole_stack() {
 rollback_stack_update() {
     local install_dir="$1"
     local backup_root="${BACKUP_ROOT}"
-    local latest_backup="" backups sorted_backups code="${SCRIPT_DIR}"
+    local latest_backup="" backups sorted_backups code="${SCRIPT_DIR}" f
+    local -a pins=()
 
     if [[ -d "${backup_root}" ]]; then
         # What: skips .partial files of older setup.sh
@@ -8476,7 +8478,7 @@ rollback_stack_update() {
     # Why: the backup belongs to the code in the old dir
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
-        local f from_v03=0 old_dir="${LANCACHE_UPDATE_SWITCHED_FROM}"
+        local from_v03=0 old_dir="${LANCACHE_UPDATE_SWITCHED_FROM}"
         ! update_is_from_v03 || from_v03=1
         # What: the new containers go before the restore
         # Why: old code takes them for another install
@@ -8525,6 +8527,15 @@ rollback_stack_update() {
             [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}" \
                 || { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
             print_warn "LANCACHE_IMAGE_CHANNEL is ${old_channel} again; set it anew and run update to retry the switch"
+        fi
+        # What: the stack gets the image pins it ran with
+        # Why: restore of v0.4.0 derives them from the tag
+        # From: Issue #1683 | PR #2044
+        if [[ -n "${_UPDATE_IMAGE_PINS}" ]]; then
+            f=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
+            mapfile -t pins <<< "${_UPDATE_IMAGE_PINS}"
+            ( env_keys_write "${f}" "${pins[@]}" ) \
+                || { print_error "Failed to write the previous image pins back into ${f} (exit $?)."; return 1; }
         fi
         # What: the old stack starts and must become healthy
         # Why: after a channel switch restore starts nothing
@@ -9592,6 +9603,7 @@ perform_stack_update_flow() {
     [[ -e "${install_dir}/.env" ]] || _UPDATE_ENV_RENAMED=1
     env_file=$(runtime_env_file_for_install_dir "${install_dir}" write) || exit $?
     set_health_context "${install_dir}" "${env_file}"
+    _UPDATE_IMAGE_PINS=$(lancache_image_refs_in_env "${env_file}") || exit $?
     # What: new key names join before the first compose call
     # Why: after git pull the new compose needs them at once
     # From: Issue #1683 | PR #1912
