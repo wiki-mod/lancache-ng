@@ -3672,7 +3672,7 @@ setup_sh_defines() {
 # Why: every call must see the stack with all its overrides
 # From: Issue #1683 | PR #1858
 stack_compose() {
-    local install_dir="$1" env_file="$2" real rows state override existing profiles name settings
+    local install_dir="$1" env_file="$2" real rows state override existing profiles settings
     local -a files=() sot_env=() env_files=() role_env=()
     shift 2
     # What: compose gets the real path, not the link
@@ -3723,11 +3723,7 @@ stack_compose() {
     # What: compose takes the image values from .env only
     # Why: a shell value would start old code on new images
     # From: Issue #1683 | PR #2020
-    local -a unset_args=()
-    for name in "${STACK_COMPOSE_UNSET_NAMES[@]}"; do
-        unset_args+=(-u "${name}")
-    done
-    env "${unset_args[@]}" \
+    env "${STACK_COMPOSE_UNSET_NAMES[@]/#/-u}" \
         "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="${profiles}" docker compose "${env_files[@]/#/--env-file=}" "${files[@]}" "$@"
 }
 
