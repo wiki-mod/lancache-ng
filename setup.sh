@@ -9592,7 +9592,7 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" env_file joined repo_root tag
+    local install_dir="$1" env_file joined repo_root tag channel
     # What: the same host check and tools as an install
     # Why: an old host may lack what the new code needs
     # From: Issue #1683 | PR #2044
@@ -9612,7 +9612,8 @@ perform_stack_update_flow() {
         # From: Issue #1683 | PR #2044
         tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
         if is_fixed_image_tag "${tag}" && ! checkout_is_code_of_tag "${LANCACHE_UPDATE_REPO}" "${tag}"; then
-            die "This stack keeps the images of ${tag}, and the newer code does not run with them. To update, remove LANCACHE_IMAGE_TAG from the .env or .env.local in ${install_dir}, then run setup.sh update again. To stay on ${tag}, no update is needed."
+            channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
+            die "LANCACHE_IMAGE_TAG=${tag} keeps the images of ${tag}, and the newer code does not run with them. To update, set LANCACHE_IMAGE_TAG=${channel} in the .env or .env.local in ${install_dir}, then run setup.sh update again."
         fi
     else
         # What: an update without work keeps the stack up
