@@ -8543,7 +8543,7 @@ wait_for_whole_stack() {
 rollback_stack_update() {
     local install_dir="$1"
     local backup_root="${BACKUP_ROOT}"
-    local latest_backup="" backups sorted_backups code="${SCRIPT_DIR}" f
+    local latest_backup="" backups sorted_backups code="${SCRIPT_DIR}" f from_v03=0 old_dir=""
     local -a pins=()
 
     if [[ -d "${backup_root}" ]]; then
@@ -8567,13 +8567,13 @@ rollback_stack_update() {
     # Why: the backup belongs to the code in the old dir
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
-        local from_v03=0 old_dir="${LANCACHE_UPDATE_SWITCHED_FROM}"
         ! update_is_from_v03 || from_v03=1
         # What: the new containers go before the restore
         # Why: old code takes them for another install
         # From: Issue #1683 | PR #2020
         remove_containers_of_dir "${install_dir}" || return 1
-        [[ "${from_v03}" = 0 ]] && ! is_channel_root_dir "${old_dir}" || old_dir=""
+        [[ "${from_v03}" = 1 ]] || is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" \
+            || old_dir="${LANCACHE_UPDATE_SWITCHED_FROM}"
         # What: the setter's die ends only this subshell
         # Why: the caller still prints how to recover
         # From: Issue #1683 | PR #2017
@@ -8610,8 +8610,8 @@ rollback_stack_update() {
         # What: the restored .env names the old channel
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
-        if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "${from_v03:-0}" = 0 ]] && ! is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
-            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
+        if [[ -n "${old_dir}" ]]; then
+            local old_channel="${old_dir##*/}"
             f=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
             [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}" \
                 || { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
@@ -8635,7 +8635,7 @@ rollback_stack_update() {
             print_error "Rollback restored the files, but the stack is not healthy; start it with: ${command}"
             return 1
         fi
-        [[ "${from_v03:-0}" = 0 ]] || ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
+        [[ "${from_v03}" = 0 ]] || ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
             || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
         print_ok "Rollback completed; stack restored to its pre-update state."
         return 0
