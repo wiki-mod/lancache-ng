@@ -7196,7 +7196,7 @@ remove_containers_of_dir() {
 # Why: its containers would stop; the name is shared
 # From: Issue #456 | PR #2020
 guard_project_is_own() {
-    local action="$1" install_dir="$2" project="$3" container working_dir containers
+    local action="$1" install_dir="$2" project="$3" container working_dir containers unit_dir stop=""
     containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
     while IFS='|' read -r container working_dir; do
         [[ -n "${container}" ]] || continue
@@ -7208,7 +7208,14 @@ guard_project_is_own() {
         # From: Issue #1683 | PR #1858
         is_same_channel_install "${working_dir}" "${install_dir}" && continue
         if [[ "${working_dir}" != "${install_dir}" ]]; then
-            die "Refusing to ${action} ${install_dir}: compose project '${project}' has containers at ${working_dir}. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use ${working_dir} instead, or remove its containers first; the volumes stay: (cd / && docker compose -p ${project} down)"
+            # What: its host service is stopped first
+            # Why: else the next converge tick starts it
+            # From: Issue #1683 | PR #2044
+            unit_dir=$(stack_unit_install_dir) || exit $?
+            if [[ -n "${unit_dir}" && "${unit_dir}" -ef "${working_dir}" ]]; then
+                stop=$(host_unit_command "${STACK_UNIT}" stop) || exit $?
+            fi
+            die "Refusing to ${action} ${install_dir}: compose project '${project}' has containers at ${working_dir}. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use ${working_dir} instead, or remove its containers first; the volumes stay: (${stop:+${stop} && }cd / && docker compose -p ${project} down)"
         fi
     done <<< "${containers}"
 }
