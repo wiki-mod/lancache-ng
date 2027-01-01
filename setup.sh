@@ -3814,10 +3814,10 @@ prod_state_dir_for_key() {
         sub=$(prod_state_subdir "${key}") || exit $?
         dir="${state}/${sub}"
         role_sub=$(prod_state_role_sub "${key}" "${env_file}") || exit $?
-        # What: old data in the flat dir stays put.
+        # What: old flat data stays put; plain: no look
         # Why: a new default must not hide old zones.
         # From: Issue #1683 | PR #2020
-        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
+        if [[ -z "${role_sub}" || "${4:-}" = plain || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
             dir="${dir}${role_sub}"
         fi
     fi
@@ -6436,7 +6436,7 @@ migrate_env_for_update() (
     local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode
     local cache_dir stored_dhcp_mode dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
     local compose_profiles dhcp_key dhcp_value dhcp_why ui_bind_ip ui_bind_row stored_ip_http
-    local role_sub state_default in_effect existing_path
+    local state_default in_effect existing_path
     local -A held=()
     local -a ip_keys=(IP_HTTP) relay_keys=(DHCP_RELAY_LOCAL_ADDR UPSTREAM_DHCP_IP)
     local -a proxy_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY DHCP_PROXY_INTERFACE
@@ -6582,8 +6582,7 @@ migrate_env_for_update() (
     state_keys=$(prod_state_keys) || exit $?
     while IFS= read -r state_key; do
         state_sub=$(prod_state_subdir "${state_key}") || exit $?
-        role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
-        state_default="${state_dir}/${state_sub}${role_sub}"
+        state_default=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}" plain) || exit $?
         # What: a set path stays while flat data outranks it
         # Why: else the other directory would count
         # From: Issue #1683 | PR #2017
