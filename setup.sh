@@ -12520,7 +12520,6 @@ cmd_install() {
     printf "  More LAN domains are optional, for example lab.lan for a\n"
     printf "  second subnet. Each one gets its own zone. Empty = none.\n\n"
     answer[DNS_EXTRA_LAN_DOMAINS]=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
-    extra_entries=()
     ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "${answer[DNS_EXTRA_LAN_DOMAINS]}" \
         "LAN domain" lan_domain_problem "${answer[DHCP_DOMAIN]}"
     answer[DNS_EXTRA_LAN_DOMAINS]=$(dns_names_joined "${extra_entries[@]}") || exit $?
@@ -12765,7 +12764,6 @@ cmd_install() {
         print_ok "Previous settings kept in ${env_copy}"
     fi
     if [[ -f "${ENV_FILE}${OVERRIDE_SUFFIX}" ]]; then
-        install_override=""
         move_aside_into install_override "${ENV_FILE}${OVERRIDE_SUFFIX}" install
         SETTINGS_OVERRIDE_COPY="${install_override}"
         print_warn "Moved the override ${ENV_FILE}${OVERRIDE_SUFFIX} to ${install_override}; this install writes ${ENV_FILE} alone."
