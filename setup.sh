@@ -3892,7 +3892,7 @@ remove_empty_dirs_up() {
 # Why: the stack must start at boot and repair its drift
 # From: Issue #1683 | PR #2044
 write_lancache_host_services() {
-    local stack_dir="$1" turn="${2:-}" manager setup_sh env_file unit_name active
+    local stack_dir="$1" turn="${2:-}" manager setup_sh env_file unit_name active command
     manager=$(host_service_manager) || exit $?
     # What: the units of the active stack name the link
     # Why: a channel switch then needs no new units
@@ -3907,7 +3907,8 @@ write_lancache_host_services() {
         *)
             HOST_SERVICES_AVAILABLE=0
             print_warn "Neither systemd nor OpenRC found — host services were not written."
-            print_warn "Start the stack after a reboot with: ${setup_sh} compose ${stack_dir} up -d"
+            command=$(stack_start_command "${stack_dir}" "${setup_sh}") || exit $?
+            print_warn "Start the stack after a reboot with: ${command}"
             print_warn "Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them on a schedule."
             ;;
     esac
@@ -3974,6 +3975,13 @@ convergence_on_command() {
     printf '%s && %s\n' "${enable}" "${start}"
 }
 
+# What: the command that starts stack dir $1 by setup.sh $2
+# Why: every hint names the same one, with quoted paths
+# From: Issue #1683 | PR #2044
+stack_start_command() {
+    printf '%q compose %q up -d\n' "${2:-${SETUP_SH}}" "$1"
+}
+
 # What: the stack and converge units run and start at boot
 # Why: a stopped stack would stay down after a reboot
 # From: Issue #1683 | PR #2020
@@ -3993,7 +4001,8 @@ start_stack_later() {
     local install_dir="$1" env_file="$2" auto_update=0 unit command
     local -a units=("${STACK_UNITS[@]}")
     if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
-        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${install_dir}"
+        command=$(stack_start_command "${install_dir}" "${SCRIPT_DIR}/setup.sh") || exit $?
+        printf "\n  Not started. Start later with: %s\n\n" "${command}"
         return 0
     fi
     enable_stack_units
@@ -6852,7 +6861,7 @@ compose_stack_available() {
 # Why: a failed start must not undo a finished backup
 # From: Issue #1683 | PR #1858
 compose_stack_start() {
-    local install_dir="$1" wait="${2:-0}" env_file rc=0
+    local install_dir="$1" wait="${2:-0}" env_file rc=0 command
     local -a flags=(-d)
     compose_stack_available "${install_dir}" "Starting the stack" || return 0
     print_step "Starting stack"
@@ -6860,7 +6869,8 @@ compose_stack_start() {
     [[ "${wait}" != 1 ]] || flags+=(--wait-healthy)
     stack_up "${install_dir}" "${env_file}" "${flags[@]}" || rc=$?
     if [[ "${rc}" -eq 3 || ( "${wait}" != 1 && "${rc}" -ne 0 ) ]]; then
-        print_warn "docker compose up failed (exit ${rc}); start it with: ${SETUP_SH} compose ${install_dir} up -d"
+        command=$(stack_start_command "${install_dir}") || exit $?
+        print_warn "docker compose up failed (exit ${rc}); start it with: ${command}"
     fi
     return "${rc}"
 }
@@ -7221,6 +7231,7 @@ _tar_through() {
 # Why: in a subshell, so an exit in it skips no resume
 # From: Issue #1683 | PR #2017
 restart_noted_stack() {
+    local command
     [[ "${stack_stopped}" = 1 ]] || return 0
     if [[ "${stack_was_running}" = 1 ]]; then
         ( compose_stack_start "$1" "$2" )
@@ -7229,8 +7240,9 @@ restart_noted_stack() {
     # What: a stack that was off stays off, and is named
     # Why: a bare success reads as if it ran again
     # From: Issue #1683 | PR #2044
-    [[ "${inside_update}" = 1 ]] \
-        || print_warn "The stack was not running before, so it was not started. Start it with: ${SETUP_SH} compose $1 up -d"
+    [[ "${inside_update}" != 1 ]] || return 0
+    command=$(stack_start_command "$1") || exit $?
+    print_warn "The stack was not running before, so it was not started. Start it with: ${command}"
 }
 
 # What: restarts a stopped stack, drops partial output
@@ -7255,7 +7267,7 @@ backup_cleanup() {
 # Why: a failed restore must not start a partial stack
 # From: Issue #1683 | PR #2017
 restore_cleanup() {
-    local status="$1" complete="$2"
+    local status="$1" complete="$2" command
     if [[ "${stack_stopped}" = "1" ]]; then
         if [[ "${complete}" = 1 ]]; then
             if ! restart_noted_stack "${install_dir}" 1; then
@@ -7267,7 +7279,8 @@ restore_cleanup() {
             # Why: no start on a partial restore
             # From: Issue #1683 | PR #1858
             print_warn "Restore failed; leaving the stack stopped at ${install_dir} for manual recovery."
-            print_warn "Investigate the error above, then run: ${SETUP_SH} compose \"${install_dir}\" up -d"
+            command=$(stack_start_command "${install_dir}") || exit $?
+            print_warn "Investigate the error above, then run: ${command}"
             print_recovery_help "${install_dir}"
         fi
     fi
@@ -8503,9 +8516,10 @@ rollback_stack_update() {
         # What: the old stack starts and must become healthy
         # Why: after a channel switch restore starts nothing
         # From: Issue #1683 | PR #2044
-        local STACK_SETUP_SH="${code}/setup.sh"
+        local STACK_SETUP_SH="${code}/setup.sh" command
         if ! ( compose_stack_start "${install_dir}" 1 ); then
-            print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
+            command=$(stack_start_command "${install_dir}" "${code}/setup.sh") || return 1
+            print_error "Rollback restored the files, but the stack is not healthy; start it with: ${command}"
             return 1
         fi
         [[ "${from_v03:-0}" = 0 ]] || ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
