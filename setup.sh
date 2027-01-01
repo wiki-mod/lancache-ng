@@ -11457,18 +11457,16 @@ own_secondary_dir() {
         printf '%s\n' "${dir}"
         return 0
     fi
-    for dir in "${dirs[@]}"; do
-        install_dir_is secondary "${dir}" || continue
-        dir_name=$(secondary_name_of "${dir}") || continue
-        [[ "${dir_name}" != "${name}" ]] || found+=("${dir}")
-    done
     # What: the old layout: ./<name> with its own compose
     # Why: a secondary of 0.3.x has no shared prod file
     # From: Issue #1683 | PR #2020
     for dir in "${name}" .; do
         [[ -f "${dir}/docker-compose.yml" ]] || continue
-        install_dir_is secondary "${dir}" || continue
         dir=$(realpath -e -- "${dir}") || exit $?
+        dirs+=("${dir}")
+    done
+    for dir in "${dirs[@]}"; do
+        install_dir_is secondary "${dir}" || continue
         dir_name=$(secondary_name_of "${dir}") || continue
         [[ "${dir_name}" != "${name}" ]] || found+=("${dir}")
     done
