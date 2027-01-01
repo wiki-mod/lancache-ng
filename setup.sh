@@ -2692,7 +2692,7 @@ ensure_docker_userland_proxy() {
     # Why: the setting and the running Docker must agree
     # From: Issue #1683 | PR #2021
     local stack_ran=0
-    if host_unit_exists "${STACK_UNIT}" && host_unit_active "${STACK_UNIT}"; then stack_ran=1; fi
+    ! host_unit_active "${STACK_UNIT}" || stack_ran=1
     if ! ( host_unit_action "${DOCKER_UNIT}" restart ); then
         if [[ -n "${old_copy}" ]]; then
             copy_with_attributes --content "${old_copy}" "${file}" "Docker did not restart."
@@ -5172,7 +5172,7 @@ openrc_service_for_unit() {
 }
 
 # What: path of the OpenRC init script that stands for $1
-# Why: writer, reader and check agree on one place
+# Why: writer and reader agree on one place
 # From: Issue #1683 | PR #2044
 openrc_init_file() {
     local name init_dir
@@ -5186,7 +5186,7 @@ openrc_init_file() {
 # Why: timer handling is a no-op without the units
 # From: Issue #1683 | PR #1858
 host_unit_exists() {
-    local unit="$1" manager init_file out rc=0
+    local unit="$1" manager name out rc=0
     manager=$(host_service_manager) || return $?
     case "${manager}" in
         systemd)
@@ -5195,8 +5195,8 @@ host_unit_exists() {
             [[ "${rc}" -eq 0 ]] || die "Failed to look up the systemd unit ${unit} (exit ${rc}): ${out}"
             ;;
         openrc)
-            init_file=$(openrc_init_file "${unit}") || exit $?
-            [[ -n "${init_file}" && -x "${init_file}" ]]
+            name=$(openrc_service_for_unit "${unit}") || exit $?
+            [[ -n "${name}" ]] && rc-service -e "${name}"
             ;;
         *) return 1 ;;
     esac
@@ -5207,8 +5207,8 @@ host_unit_exists() {
 # From: Issue #1683 | PR #2017
 openrc_unit_status() {
     local name out rc=0
+    host_unit_exists "$1" || return 1
     name=$(openrc_service_for_unit "$1") || return $?
-    [[ -n "${name}" ]] || return 1
     out=$(rc-service "${name}" status 2>&1) || rc=$?
     [[ "${rc}" -eq 0 || "${rc}" -eq 3 ]] \
         || print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
@@ -5503,7 +5503,6 @@ settings_exit() {
 keep_convergence_paused() {
     local unit="${CONVERGE_TIMER_UNIT}" command
     print_error "$1"
-    host_unit_exists "${unit}" || return 0
     if host_unit_enabled "${unit}" || host_unit_active "${unit}"; then
         host_unit_action "${unit}" off
     elif [[ "${CONVERGENCE_TIMER_WAS_ENABLED:-0}${CONVERGENCE_TIMER_WAS_ACTIVE:-0}" = 00 ]]; then
@@ -8635,7 +8634,7 @@ rollback_stack_update() {
             print_error "Rollback restored the files, but the stack is not healthy; start it with: ${command}"
             return 1
         fi
-        [[ "${from_v03}" = 0 ]] || ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
+        [[ "${from_v03}" = 0 ]] || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
             || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
         print_ok "Rollback completed; stack restored to its pre-update state."
         return 0
@@ -9327,7 +9326,7 @@ take_over_v03_data() {
         copies+=("${volume}|${dir}")
     done <<< "${rows}"
     print_step "Taking over the data of the v0.3 stack in ${old_dir}"
-    ! host_unit_exists "${AUTO_UPDATE_TIMER_UNIT}" || ! host_unit_active "${AUTO_UPDATE_TIMER_UNIT}" \
+    ! host_unit_active "${AUTO_UPDATE_TIMER_UNIT}" \
         || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" stop
     remove_containers_of_dir "${old_dir}" || exit $?
     for row in "${copies[@]}"; do
@@ -9575,8 +9574,7 @@ export_update_resume_state() {
     # Why: its tick would start containers mid-update
     # From: Issue #1683 | PR #2044
     CONVERGENCE_TIMER_WAS_ACTIVE=0 CONVERGENCE_TIMER_WAS_ENABLED=0
-    if { update_is_from_v03 || ! setup_sh_defines "${repo}/setup.sh" with_lock; } && host_unit_exists "${CONVERGE_TIMER_UNIT}" \
-        && host_unit_active "${CONVERGE_TIMER_UNIT}"; then
+    if { update_is_from_v03 || ! setup_sh_defines "${repo}/setup.sh" with_lock; } && host_unit_active "${CONVERGE_TIMER_UNIT}"; then
         # What: stopped, but still enabled for the next boot
         # Why: v0.4.0 loses both values; it would stay off
         # From: Issue #1683 | PR #2044
