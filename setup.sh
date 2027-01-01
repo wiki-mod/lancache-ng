@@ -2111,7 +2111,7 @@ is_offered_channel() {
 }
 
 # What: runs a broadcast DHCP probe before Kea activation
-# Why: stops or warns before a second DHCP server exists
+# Why: two DHCP servers on one LAN break its clients
 # From: Issue #1683 | PR #1858
 run_kea_dhcp_activation_preflight() {
     local env_file="$1" output="" count="" error="" running svc server_identifier="" probe_rc=0 dhcp_mode
@@ -5866,9 +5866,6 @@ lancache_channel_code_ref() {
 # From: Issue #1683 | PR #1858
 lancache_image_ref_vars() {
     local vars text
-    # What: the compose text from the checkout or the ref
-    # Why: a curl|bash secondary has no $PROD_COMPOSE file
-    # From: Issue #1683 | PR #2017
     text=$(lancache_repo_file_text "${PROD_COMPOSE_REL}") || exit $?
     vars=$(sed -nE 's/^ *image: \$\{(LANCACHE_IMAGE_REF_([A-Z_]+)):\?.*$/\1 \2/p' <<< "${text}" \
         | awk '{ print $1, tolower($2) }' | sort -u) \
@@ -6627,9 +6624,6 @@ migrate_env_for_update() (
         cache_gb=$(env_or_sot_default CACHE_MAX_GB "${env_file}") || exit $?
         print_warn "CACHE_MAX_SIZE=${cache_max_size} is no whole number of GiB, so no container uses it. The cache size is now ${cache_gb} GiB. Set CACHE_MAX_GB to another size if needed."
     fi
-    # What: a broken CACHE_MEM_MB is removed, not replaced
-    # Why: the image then takes the SOT default itself
-    # From: Issue #1683 | PR #1912
     drop_invalid_number CACHE_MEM_MB "${env_file}" || exit $?
     # What: kept cache days below 1 are removed
     # Why: 0 empties the cache; the setting needs >= 1
@@ -8186,9 +8180,6 @@ service_container_state() {
     local service="$1"
     local container_id row health status restart_policy exit_code
 
-    # What: lookup includes stopped containers
-    # Why: an exited one-shot service must still be found
-    # From: Issue #1683 | PR #1858
     container_id=$(service_container_id "${service}") || { printf 'starting\n'; return 0; }
     [[ -n "${container_id}" ]] || { printf 'starting\n'; return 0; }
 
@@ -11180,9 +11171,6 @@ cmd_update_ip() {
     require_env_changes_apply "${deploy_env}" "${changes[@]}"
     confirm_apply_changes
     with_lock "${RUN_LOCK}"
-    # What: a new IP not on this host is offered for add
-    # Why: compose binds it; a missing one fails the start
-    # From: Issue #1683 | PR #2017
     ensure_host_ipv4 "${current_ip_http}" "${new_ips[IP_HTTP]}" "${new_ips[IP_HTTPS]}"
     apply_env_change_gated "${install_dir}" "${deploy_env}" IPs \
         --hint "Check that the new IPs are assigned to this host." "${changes[@]}"
@@ -11823,9 +11811,6 @@ cmd_secondary() {
     # Why: one compose file; the stored role picks dns only
     # From: Issue #1683 | PR #2020
     install_dir="${PROD_STACK_DIR}"
-    # What: the settings go to <state root>/secondary
-    # Why: a channel switch swaps code, never settings
-    # From: Issue #1683 | PR #2017
     settings_dir=$(secondary_settings_dir "${install_dir}") || exit $?
     secondary_env_file="${settings_dir}/.env"
     if [[ -n "${found}" && ! "${found}" -ef "${install_dir}" ]]; then
@@ -12383,9 +12368,6 @@ cmd_install() {
     install_channel=$(lancache_sot_value install_channel release) || exit $?
     choose_lancache_channel "${install_channel}" install
 
-    # What: setup runs from the channel's dir
-    # Why: compose files and images from one ref at once
-    # From: Issue #1683 | PR #1858
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
         # What: the run lock is held before the code changes
         # Why: a tick would run new code on old settings
@@ -12869,9 +12851,6 @@ cmd_install() {
     [[ -z "${answer[UI_AUTH_PASSWORD]}" ]] || env_keys_write "${ENV_FILE}" "UI_AUTH_PASSWORD=${answer[UI_AUTH_PASSWORD]}"
     complete_env_and_pull "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh." new
 
-    # What: probes the LAN for a DHCP server before Kea runs
-    # Why: two DHCP servers on one LAN break its clients
-    # From: Issue #1683 | PR #2017
     run_kea_dhcp_activation_preflight "${ENV_FILE}"
 
     apply_settings_change
