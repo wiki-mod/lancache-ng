@@ -5683,7 +5683,10 @@ lancache_tag_kind() {
     words=$(lancache_channel_words) || exit $?
     if list_has "${tag}" "${words}"; then
         printf 'channel\n'
-    elif [[ "${tag}" == sha-* || "${tag}" == v[0-9]* ]]; then
+    # What: misspelled fixed tags count as fixed, too
+    # Why: validate names them; as nothing they would pass
+    # From: Issue #1683 | PR #2044
+    elif is_fixed_image_tag "${tag}" || [[ "${tag}" == sha-* || "${tag}" == v[0-9]* ]]; then
         printf 'fixed\n'
     fi
 }
