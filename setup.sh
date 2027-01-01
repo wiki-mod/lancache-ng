@@ -1140,6 +1140,14 @@ ip_value_form() {
         $(( 16#${_ipv_lo} >> 8 )) $(( 16#${_ipv_lo} & 255 ))
 }
 
+# What: true if $1 and $2 are one IP, however written
+# Why: 0::1 is ::1; ::ffff:192.0.2.1 is 192.0.2.1
+# From: Issue #1918 | PR #2044
+same_ip() {
+    local one="" two=""
+    ip_value_form "$1" one && ip_value_form "$2" two && [[ "${one}" = "${two}" ]]
+}
+
 # What: host:port of $1 and $2; an IPv6 host gets brackets
 # Why: 2001:db8::1:53 does not show where the port begins
 # From: Issue #1683 | PR #2020
@@ -1187,13 +1195,13 @@ is_pool_end() {
 # Why: 127.0.0.2 is on every host but on no interface
 # From: Issue #1683 | PR #2044
 is_loopback_ip() {
-    local nets net addr other=""
+    local nets net addr
     local -a loopback_nets
     ip_value_form "$1" addr || return 1
     nets=$(prod_env_default LOOPBACK_NETS) || exit $?
     list_items_into loopback_nets "${nets}"
     for net in "${loopback_nets[@]}"; do
-        if { ip_value_form "${net}" other && [[ "${other}" = "${addr}" ]]; } || ipv4_in_cidr "${addr}" "${net}"; then
+        if same_ip "${net}" "${addr}" || ipv4_in_cidr "${addr}" "${net}"; then
             return 0
         fi
     done
@@ -1225,7 +1233,7 @@ dns_upstream_split() {
 # Why: the prompt names the reason while the user types
 # From: Issue #1918 | PR #1858
 dns_upstream_server_problem() {
-    local entry="$1" own="$2" host port net addr="" other=""
+    local entry="$1" own="$2" host port net addr=""
     local -a own_ips
     local split_rc=0
     dns_upstream_split "${entry}" host port || split_rc=$?
@@ -1237,11 +1245,8 @@ dns_upstream_server_problem() {
     elif [[ "${addr}" = 0.0.0.0 || "${addr}" = 0:0:0:0:0:0:0:0 ]]; then
         printf "'%s' is the unspecified address, not a DNS server\n" "${entry}"
     else
-        # What: own IPs and loopback nets compare by value
-        # Why: 0::1 is ::1; ::ffff:192.0.2.1 is 192.0.2.1
-        # From: Issue #1918 | PR #2017
         for net in "${own_ips[@]}"; do
-            if ip_value_form "${net}" other && [[ "${other}" = "${addr}" ]]; then
+            if same_ip "${net}" "${addr}"; then
                 printf "'%s' is a LanCache-NG address; forwarding to it would loop\n" "${entry}"
                 return 0
             fi
@@ -1720,25 +1725,14 @@ stack_bind_rows() (
     done <<< "${rows}"
 )
 
-# What: $1 = bound address $2 as plain IPv4; * is 0.0.0.0
-# Why: ss and docker add brackets, %device and ::ffff:
-# From: Issue #1683 | PR #2020
-bind_address_form() {
-    local -n _bf_ref="$1"
-    local addr="$2"
-    addr="${addr#\[}"
-    addr="${addr%\]}"
-    addr="${addr%%\%*}"
-    [[ "${addr}" != ::ffff:*.* ]] || addr="${addr#::ffff:}"
-    [[ "${addr}" != "*" ]] || addr=0.0.0.0
-    _bf_ref="${addr}"
-}
-
-# What: true if plain bound address $1 covers IP $2
-# Why: 0.0.0.0 holds the port of every IP
+# What: true if bound address $1 covers IP $2
+# Why: ss and docker add brackets, %device; * is every IP
 # From: Issue #1683 | PR #2020
 bind_covers_ip() {
-    [[ "$1" = "$2" || "$1" = 0.0.0.0 ]]
+    local addr="${1#\[}"
+    addr="${addr%\]}"
+    addr="${addr%%\%*}"
+    [[ "${addr}" = "*" || "${addr}" = 0.0.0.0 ]] || same_ip "${addr}" "$2"
 }
 
 # What: $1 = who holds binds $4.. on IP $2 (or own), not $3
@@ -1746,7 +1740,7 @@ bind_covers_ip() {
 # From: Issue #1683 | PR #2020
 port_holders_into() {
     local -n _ph_ref="$1"
-    local on="$2" own="$3" sockets proto addr rest bind ip form
+    local on="$2" own="$3" sockets proto addr rest bind ip
     shift 3
     _ph_ref=""
     sockets=$(ss -H -ltnup) \
@@ -1756,8 +1750,7 @@ port_holders_into() {
         ! list_has "${ip} ${bind#* }" "${own}" || continue
         while read -r proto _ _ _ addr rest; do
             [[ "${addr##*:}/${proto}" = "${bind#* }" ]] || continue
-            bind_address_form form "${addr%:*}"
-            if [[ "${ip}" = 0.0.0.0 ]] || bind_covers_ip "${form}" "${ip}"; then
+            if [[ "${ip}" = 0.0.0.0 ]] || bind_covers_ip "${addr%:*}" "${ip}"; then
                 _ph_ref+="    ${bind#* } on ${ip}: ${addr} ${rest}"$'\n'
             fi
         done <<< "${sockets}"
@@ -8253,12 +8246,11 @@ _tcp_port_reachable() {
 # Why: the binding must belong to this proxy container
 # From: Issue #1683 | PR #1858
 _proxy_container_publishes_port() {
-    local container_id="$1" ip="$2" port="$3" binding bindings form
+    local container_id="$1" ip="$2" port="$3" binding bindings
     bindings=$(docker port "${container_id}" "${port}/tcp") || return 1
     while IFS= read -r binding; do
         [[ "${binding##*:}" = "${port}" ]] || continue
-        bind_address_form form "${binding%:*}"
-        ! bind_covers_ip "${form}" "${ip}" || return 0
+        ! bind_covers_ip "${binding%:*}" "${ip}" || return 0
     done <<< "${bindings}"
     return 1
 }
