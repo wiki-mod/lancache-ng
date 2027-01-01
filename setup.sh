@@ -8862,7 +8862,7 @@ EOF
 # Why: code and images come from one choice, not from two
 # From: Issue #1683 | PR #2017
 require_one_code_choice() {
-    local channel="$1" ref="$2" tag="${LANCACHE_IMAGE_TAG:-}" kind wanted branch
+    local channel="$1" ref="$2" tag="${LANCACHE_IMAGE_TAG:-}" kind wanted code_ref
     kind=$(lancache_tag_kind "${tag}") || exit $?
     wanted=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
     if [[ "${kind}" = channel ]]; then
@@ -8872,14 +8872,14 @@ require_one_code_choice() {
     fi
     [[ -n "${ref}" ]] || return 0
     if [[ "${kind}" = fixed ]]; then
-        branch=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
-        [[ "${ref}" = "${branch}" ]] \
+        code_ref=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+        [[ "${ref}" = "${code_ref}" ]] \
             || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. Nothing was changed."
         return 0
     fi
-    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
-    if is_channel_branch "${ref}" "${branch}"; then
-        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. Nothing was changed."
+    code_ref=$(lancache_channel_code_ref "${channel}" "") || exit $?
+    if is_channel_branch "${ref}" "${code_ref}"; then
+        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${code_ref}). Choose the channel of that branch. Nothing was changed."
     fi
 }
 
