@@ -289,7 +289,7 @@ OLDER_CODE_BRANCH="" OLDER_CODE_CURRENT="" OLDER_CODE_SETTINGS=""
 # What: command of this run and what its command line asks
 # Why: the lock and the messages name the command
 # From: Issue #1683 | PR #1912
-setup_command="" COMMAND_LINE=()
+setup_command="" COMMAND_LINE=("$@")
 # What: words and switches of the command line, checked
 # Why: run_command reads them once for every command
 # From: Issue #1683 | PR #2044
@@ -12847,7 +12847,6 @@ ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 # What: every command once: needs, flags, value flags, words
 # Why: root check, help, typos and start read one line
 # From: Issue #1683 | PR #2044
-COMMAND_LINE=("$@")
 setup_command="${1:-}"
 case "${setup_command}" in
     # What: no command or help: prints help, changes nothing
