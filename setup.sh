@@ -818,7 +818,7 @@ https_mode_is_on() {
 # Why: a typo or a missing root must stop before any change
 # From: Issue #1683 | PR #2044
 run_command() {
-    local cmd_flags="$2" cmd_values="$3" cmd_words="$4" cmd_run="$5" cmd_help=0 cmd_rc=0
+    local cmd_flags="$2" cmd_values="$3" cmd_words="$4" cmd_run="$5" cmd_help=0 cmd_rc=0 cmd_dir
     local -a cmd_needs
     list_items_into cmd_needs "$1"
     shift 5
@@ -844,6 +844,14 @@ run_command() {
     # Why: a signal waits for the cleanup of a run
     # From: Issue #1683 | PR #2017
     on_exit ""
+    # What: an update in new code can go back from here on
+    # Why: a tool it cannot get must not strand the stack
+    # From: Issue #1683 | PR #2044
+    if [[ "${setup_command}" = update && "${LANCACHE_UPDATE_RESUMED:-0}" = 1 \
+        && -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+        cmd_dir=$(resolve_stack_dir "${ARGS[0]:-}") || exit $?
+        roll_back_if_stopped "${cmd_dir}" rollback_stack_update "${cmd_dir}"
+    fi
     ! list_has tools "${cmd_needs[@]}" || install_stack_tools
     "${cmd_run}" "${ARGS[@]}" || cmd_rc=$?
     list_has status "${cmd_needs[@]}" || cmd_rc=0
@@ -9390,7 +9398,7 @@ switch_channel_dir_and_resume() {
     # Why: the old dir keeps its code; rollback starts it
     # From: Issue #1683 | PR #1858
     export LANCACHE_UPDATE_SWITCHED_FROM="${repo_dir}" LANCACHE_UPDATE_FROM_INSTALL="${install_dir}"
-    export_update_resume_state "${dir}" "" ""
+    export_update_resume_state "${dir}" "" "" "${dir}/${PROD_STACK_REL}"
     [[ -n "${old}" ]] || print_ok "New channel dir ${dir}"
     # What: turns current for code that cannot do it itself
     # Why: v0.4.0 expects its caller to turn the link
@@ -9532,7 +9540,7 @@ update_repo_and_resume() {
         return 0
     fi
     print_ok "Repository moved ${old} -> ${new}; continuing with its setup.sh"
-    export_update_resume_state "${repo_dir}" "${branch}" "${old}"
+    export_update_resume_state "${repo_dir}" "${branch}" "${old}" "${install_dir}"
     hand_update_over "${repo_dir}/setup.sh" "${install_dir}"
 }
 
@@ -9541,11 +9549,10 @@ update_repo_and_resume() {
 # From: Issue #1683 | PR #2044
 hand_update_over() {
     local script="$1" install_dir="$2" rc=0
-    ! setup_sh_defines "${script}" with_lock || exec_setup_sh "${script}" "the stack was not changed." update "${install_dir}"
+    ! setup_sh_defines "${script}" with_lock || exec_setup_sh "${script}" "the state from before comes back." update "${install_dir}"
     # What: older code runs as a child; this run waits
     # Why: it resumes the timer and knows the way back
     # From: Issue #1683 | PR #2044
-    roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     bash "${script}" update "${install_dir}" || rc=$?
     if [[ "${rc}" != 0 ]]; then
         print_warn "The older code in ${script%/*} did not take over the stack (exit ${rc}); this run brings the old state back."
@@ -9558,11 +9565,16 @@ hand_update_over() {
     exit 0
 }
 
-# What: hands the update state to the next setup.sh
+# What: hands the update state of stack $4 to the next code
 # Why: update_resume_handoff reads exactly these values
 # From: Issue #1683 | PR #1858
 export_update_resume_state() {
-    local repo="$1" branch="$2" old_sha="$3" baseline="" svc
+    local repo="$1" baseline="" svc
+    export_old_code "${repo}" "$2" "$3"
+    # What: every stop from here on brings the old code back
+    # Why: a tick would start new code on the old settings
+    # From: Issue #1683 | PR #2044
+    roll_back_if_stopped "$4" rollback_stack_update "$4"
     for svc in "${!_UPDATE_HEALTH_BASELINE[@]}"; do baseline+="${svc}=${_UPDATE_HEALTH_BASELINE[${svc}]} "; done
     # What: for code without this lock the timer stops here
     # Why: its tick would start containers mid-update
@@ -9574,13 +9586,11 @@ export_update_resume_state() {
         # Why: v0.4.0 loses both values; it would stay off
         # From: Issue #1683 | PR #2044
         CONVERGENCE_TIMER_WAS_ACTIVE=1
-        on_exit resume_convergence
         host_unit_action "${CONVERGE_TIMER_UNIT}" stop
     fi
     # What: SERVICE_WAS_ACTIVE is for an older setup.sh only
     # Why: v0.4.0 stops when its caller does not hand it on
     # From: Issue #1683 | PR #2044
-    export_old_code "${repo}" "${branch}" "${old_sha}"
     export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_BASELINE="${baseline}" LANCACHE_BACKUP_ROOT="${BACKUP_ROOT}" \
         CONVERGENCE_TIMER_WAS_ACTIVE CONVERGENCE_TIMER_WAS_ENABLED CONVERGENCE_SERVICE_WAS_ACTIVE=0
 }
@@ -9789,11 +9799,6 @@ perform_stack_update_flow() {
 cmd_update() {
     local install_dir env_file channel="" tag dir=""
     open_stack install_dir env_file "${1:-}" primary v0.3
-    # What: after a code move an early stop rolls back
-    # Why: a tick would start new code on the old settings
-    # From: Issue #1683 | PR #2017
-    [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 || -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]] \
-        || roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     with_lock "${RUN_LOCK}"
     if [[ -z "${STACK_SETUP_SH:-}" ]] && { [[ ! -f "${PROD_COMPOSE}" ]] || install_dir_is v0.3 "${install_dir}"; }; then
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
