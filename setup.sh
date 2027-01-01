@@ -10500,6 +10500,14 @@ output_with_exit() {
     printf '%s\n' "${text}"
 }
 
+# What: the versions of Docker and Compose, one line each
+# Why: install and the log bundle show the same two lines
+# From: Issue #1683 | PR #2044
+docker_versions() {
+    output_with_exit docker --version
+    output_with_exit compose_v2_version
+}
+
 # What: writes a command's redacted output and exit status
 # Why: a failed check is evidence, not a silent abort
 # From: Issue #1683 | PR #1858
@@ -10600,7 +10608,7 @@ cmd_create_logs_for_issue() (
     local -a env_files
     env_files_into env_files "${env_file}"
 
-    local stamp archive dock_ver comp_ver kern_ver upt_ver os_name os_ver_id os_ver_num
+    local stamp archive kern_ver upt_ver os_name os_ver_id os_ver_num
     stamp=$(utc_stamp) || exit $?
     dest="${dest_root}/.create-logs-for-issue-${stamp}"
     umask 077 || exit $?
@@ -10625,10 +10633,7 @@ cmd_create_logs_for_issue() (
     {
         printf 'Generated: %s UTC\n' "${stamp}"
         printf 'Install directory: %s\n' "${install_dir}"
-        dock_ver=$(output_with_exit docker --version) || exit $?
-        printf 'Docker: %s\n' "${dock_ver}"
-        comp_ver=$(output_with_exit compose_v2_version) || exit $?
-        printf 'Docker Compose: %s\n' "${comp_ver}"
+        docker_versions
         kern_ver=$(output_with_exit uname -srm) || exit $?
         printf 'Kernel: %s\n' "${kern_ver}"
         os_name=$(os_release_field PRETTY_NAME) || exit $?
@@ -12281,13 +12286,13 @@ cmd_list_prompts() {
 # Why: containers may start only with a complete config
 # From: Issue #1683 | PR #1858
 cmd_install() {
-    local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
+    local versions install_channel INSTALL_DIR ENV_FILE found_env
     local host_unit_owner detected_ip detect_rc open_ui word own_binds own_dir own_env keep_ip_http state_default
     local auto_update_text dhcp_modes dhcp_card ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key registration_token
     local start_now install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses
-    local compose_version lan_default suggested DNS_LOCAL_REVERSE_ZONES
+    local lan_default suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
     local -a extra_entries
     # What: the answers, by the name of their .env key
@@ -12333,20 +12338,11 @@ cmd_install() {
         [[ -f "${PROD_COMPOSE}" ]] \
             || print_warn "No local repo found — the code of the chosen channel goes to ${DEFAULT_INSTALL_DIR}/<channel>."
 
-        # What: version lines; an unknown version only warns
-        # Why: a cosmetic print must not abort the install
-        # From: Issue #1377
-        docker_version_raw="$(docker --version)" || die "docker --version failed (exit $?)."
-        if docker_version_numbers="$(grep -oP '[\d.]+' <<<"${docker_version_raw}")"; then
-            print_ok "Docker ${docker_version_numbers%%$'\n'*}"
-        else
-            print_warn "Docker version not recognised: ${docker_version_raw}"
-        fi
-        if compose_version="$(docker compose version --short)"; then
-            print_ok "Docker Compose ${compose_version}"
-        else
-            print_warn "Docker Compose version unavailable (exit $?)"
-        fi
+        # What: shows the versions this install will use
+        # Why: the log of an install must name them
+        # From: Issue #1377 | PR #2044
+        versions=$(docker_versions) || exit $?
+        printf '  %s\n' "${versions//$'\n'/$'\n'  }"
     fi
 
     # What: the image channel to install
