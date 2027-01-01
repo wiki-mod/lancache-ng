@@ -8846,7 +8846,8 @@ require_one_code_choice() {
     fi
     [[ -n "${ref}" ]] || return 0
     if [[ "${kind}" = fixed ]]; then
-        [[ "${ref}" = "${tag#sha-}" ]] \
+        branch=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+        [[ "${ref}" = "${branch}" ]] \
             || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. Nothing was changed."
         return 0
     fi
@@ -8901,7 +8902,8 @@ require_local_source_fits() {
     head=$(checkout_head "${SCRIPT_DIR}") || exit $?
     if [[ "${kind}" = fixed ]]; then
         names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
-        list_has "${tag}" "sha-${head}"$'\n'"${names}" \
+        wanted=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+        list_has "${wanted}" "${head}"$'\n'"${names}" \
             || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
         return 0
     fi
