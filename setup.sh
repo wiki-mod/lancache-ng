@@ -593,7 +593,7 @@ ask_checked() {
 # From: Issue #1683 | PR #2044
 setting_rule_into() {
     local -n _rule_ref="$1" _set="$2"
-    local error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_TEXT})" optional=1
+    local error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_TEXT})" optional=1 max
     case "$3" in
         IP_HTTP | LISTEN_IP | DHCP_GATEWAY | UPSTREAM_DHCP_IP)
             _rule_ref=(is_valid_ipv4 "Invalid IPv4 address") ;;
@@ -648,6 +648,13 @@ setting_rule_into() {
         DHCP_MODE) _rule_ref=(is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized) ;;
         CACHE_DIR | KEA_DATA_DIR) _rule_ref=(is_absolute_path "Not an absolute path") ;;
         CACHE_MAX_GB | CACHE_MEM_MB | CACHE_VALID_DAYS) _rule_ref=(is_setting_number "Not a positive number" 0 "" "$3") ;;
+        # What: stored session lifetime; empty = default
+        # Why: a bad value must not yield an endless login
+        # From: Issue #1683 | PR #1858
+        UI_SESSION_TTL_SECONDS)
+            max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
+            _rule_ref=(uint_in_range "Not a whole number of seconds from 1 to ${max}" 1 "" 1 "${max}")
+            ;;
         LANCACHE_STATE_DIR | UI_AUTH_USER) _rule_ref=(is_nonempty_value "Not a usable value") ;;
         *) die "setting_rule_into: no rule for $3" ;;
     esac
@@ -1894,18 +1901,6 @@ dhcp_mode_normalized() {
     local mode="${1,,}"
     [[ "${mode}" != "disabled" ]] || mode="off"
     printf '%s\n' "${mode}"
-}
-
-# What: the session lifetime in .env $1, checked, or empty
-# Why: a bad value must not yield a never-expiring cookie
-# From: Issue #1683 | PR #1858
-stored_ui_session_ttl() {
-    local value max
-    value=$(get_env_var UI_SESSION_TTL_SECONDS "$1") || exit $?
-    max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
-    [[ -z "${value}" ]] || uint_in_range "${value}" 1 "${max}" \
-        || die "UI_SESSION_TTL_SECONDS in $1 must be a whole number of seconds from 1 to ${max}."
-    printf '%s\n' "${value}"
 }
 
 # What: writes the role and COMPOSE_PROFILES to the .env
@@ -6547,10 +6542,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #2017
     [[ ! "${mode}" =~ ^(update|archived)$ ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
 
-    # What: validates an operator TTL; default is the SOT
-    # Why: .env never repeats a runtime.defaults value
-    # From: Issue #1683 | PR #1912
-    stored_ui_session_ttl "${env_file}" > /dev/null || exit $?
+    require_settings held "${env_file}" UI_SESSION_TTL_SECONDS
 
     # What: an install without the key gets auto-update off
     # Why: the user never agreed; a SOT change must not
