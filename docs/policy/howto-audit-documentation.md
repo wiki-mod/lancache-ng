@@ -205,7 +205,7 @@ code changed:
 | an unknown command | an error and an exit status other than 0 |
 | a failure at the last step | the state from before, or the message says what is left |
 | a second run without a change | no restart, no changed file |
-| an interrupt at a question, before and while the services start | the state that `docs/combined-release-and-checklist.md` names for the command (sections 10.11 and 11.2) |
+| an interrupt at a question, before and while the services start | the state that `docs/combined-release-and-checklist.md` names for the command (sections 10.11 and 11.2); for a command it does not name: the state from before, or the message says what is left |
 | output redirected to a file | no colour codes |
 | `curl \| bash` with and without a terminal | questions from the terminal; without one a clear error |
 

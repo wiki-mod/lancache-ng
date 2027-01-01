@@ -976,6 +976,8 @@ before (or has no baseline) and is unhealthy now.
   update` pulls the images; the old stack runs, `.env` and `current` are as
   before. Press it once `setup.sh update` starts the new services; the new
   state stays, and the convergence timer finishes it within 5 minutes. Press
+  it at the same point of an update from v0.3; the v0.3 stack runs again, its
+  `.env` and compose file are as before and there is no `current`. Press
   it while `setup.sh update-ip`, `configure-upstream-dns` or `secondary
   --rotate` starts the services; the state from before runs again. Press it
   while `setup.sh reset-sign-in` starts the Admin UI; the sign-in stays off.
