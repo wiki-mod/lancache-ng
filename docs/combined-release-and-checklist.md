@@ -65,7 +65,7 @@ first-party image, moved together by one promotion.
 | Tag | Meaning | Mutability |
 | --- | --- | --- |
 | `sha-<full-sha>` | One source commit; always the full 40-hex SHA (SOT `release.tag_commit`) | Immutable |
-| `nightly` | `current_dev`, moved by `nightly.yml`; experimental, not for production | Mutable |
+| `nightly` | `current_dev`, moved by `nightly.yml` after validation; pre-stable, not for production | Mutable |
 | `vX.Y.Z-rc.N` | Release candidate | Immutable |
 | `vX.Y.Z` | Release | Immutable |
 | `latest` | `master`; release tags `vX.Y.Z` move it (SOT `release.install_channel`) | Mutable |
@@ -302,7 +302,7 @@ accelerators are not part of the install contract.
 
 | Situation | Behavior |
 | --- | --- |
-| fresh install | `latest` (SOT `release.install_channel`); `nightly` is offered with an experimental warning, shown again on every update |
+| fresh install | `latest` (SOT `release.install_channel`); `nightly` is offered with a warning that it is pre-stable, shown again on every update |
 | release archive | its own `vX.Y.Z` or `vX.Y.Z-rc.N` tag |
 | `setup.sh update` | keeps the selected channel and refreshes the resolved `LANCACHE_IMAGE_TAG` |
 | migration | adds missing image selector values |

@@ -96,8 +96,8 @@ Default installation path:
 ```
 
 One stack runs at a time: both channels use the same ports and data.
-`nightly` is experimental: untested daily builds that may break the stack;
-it is not for production use.
+`nightly` is pre-stable: tested daily builds of the next version. They can
+still break the stack; use `latest` for production.
 
 After setup, open the Admin UI:
 
@@ -353,7 +353,7 @@ The update command can:
   the moved `.env` keeps the new channel, and a failed move points
   `/opt/lancache-ng/current` back and starts the old stack again. The release
   v0.4.0 does not take over a stack of newer code; a switch to it ends that way.
-  `nightly` is experimental and not for production; `setup.sh` warns when it is
+  `nightly` is pre-stable and not for production; `setup.sh` warns when it is
   selected
 - move an old install cloned straight into `/opt/lancache-ng` to
   `/opt/lancache-ng/latest` or `/opt/lancache-ng/nightly`; only its unchanged
@@ -419,8 +419,9 @@ Compose. The interactive installer asks which channel to use, defaulting to
 - `latest` (default) is the channel from `master`, promoted after the full
   release validation gate; release tags `vX.Y.Z` move it.
 - `nightly` is built from `current_dev`'s tip once a day plus on-demand
-  (formerly `edge`). It is experimental, may break the stack and is not for
-  production; `setup.sh` warns on install and on every update.
+  (formerly `edge`). It is pre-stable: a build becomes `nightly` only after the
+  whole stack started and passed its checks in the CI. It can still break and is
+  not for production; `setup.sh` warns on install and on every update.
 - There are only these two channels. To run one fixed release instead, set
   `LANCACHE_IMAGE_TAG` to a release tag (`vX.Y.Z`, `vX.Y.Z-rc.N`) or
   `sha-<40-hex commit SHA>`; it pins all stack services to that immutable tag
@@ -951,8 +952,8 @@ LANCACHE_STATE_DIR=/opt/lancache-ng
 
 # First-party service image selector.
 # latest is the channel from master, promoted after the full release
-# validation gate. nightly (formerly called edge) is experimental, may break
-# the stack and is not for production.
+# validation gate. nightly (formerly called edge) is pre-stable: tested daily
+# builds that can still break; not for production.
 # setup.sh resolves a mutable channel to one sha256 digest per image before pull.
 # Set LANCACHE_IMAGE_TAG to a vX.Y.Z or sha-<40 hex> tag only for a fixed install.
 LANCACHE_IMAGE_REGISTRY=ghcr.io
@@ -978,8 +979,8 @@ The Admin UI keeps snapshots of the Kea DHCP configuration (`KEA_SNAPSHOT_KEEP`,
 `master`) is the install default (SOT `release.install_channel`). On update, a
 former channel name in `.env` is rewritten to its current channel; a
 retired name stops the update with its reason. `nightly` (formerly `edge`) is
-built daily from `current_dev`; it is experimental, may break the stack and is not for
-production, and `setup.sh` warns on install and on every update with it.
+built daily from `current_dev` and tested before it moves; it is pre-stable, can still
+break and is not for production, and `setup.sh` warns on install and on every update with it.
 `setup.sh` resolves a mutable channel by reading every first-party image's
 channel digest twice while no promotion runs, and writes each image as
 `LANCACHE_IMAGE_REF_<NAME>=<image>@<digest>`, which Docker Compose pulls

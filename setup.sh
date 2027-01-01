@@ -177,6 +177,10 @@ the Compose v2 and Buildx plugins"
 # Why: every message about a wrong tag names the same ones
 # From: Issue #1683 | PR #2044
 readonly FIXED_TAG_TEXT="sha-<40-hex commit SHA>, vX.Y.Z or vX.Y.Z-rc.N"
+# What: what a channel besides the release one holds
+# Why: warning, menu and hint say the same (AG-REL-009)
+# From: Issue #1683 | PR #2044
+readonly PRESTABLE_TEXT="pre-stable: tested daily builds of the next version; they can still break, so not for production"
 # What: the characters no value of a .env may hold
 # Why: the check and its messages read this one set
 # From: Issue #1683 | PR #2017
@@ -1995,29 +1999,29 @@ confirm_flag() {
 }
 
 # What: true if $1 is a channel besides the release one
-# Why: every other channel holds untested daily builds
+# Why: it holds the next version, tested but not released
 # From: Issue #1683 | PR #1858
-is_experimental_channel() {
+is_prestable_channel() {
     local others asked
     others=$(lancache_other_channels) || exit $?
     asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
     list_has "${asked}" "${others}"
 }
 
-# What: warns that channel $1 holds untested builds
+# What: warns that channel $1 is pre-stable
 # Why: the operator must know it before the pull
 # From: Issue #1683 | PR #2017
-warn_experimental_channel() {
-    print_warn "The $1 channel is experimental: untested daily builds that may break the stack; not for production use."
+warn_prestable_channel() {
+    print_warn "The $1 channel is ${PRESTABLE_TEXT}."
 }
 
-# What: a new install from channel $1 asks once if untested
+# What: a new install asks once if $1 is pre-stable
 # Why: a preset and a typed channel take the same path
 # From: Issue #1683 | PR #2044
 confirm_install_channel() {
     [[ "$2" = install && -z "${LANCACHE_CHANNEL_CONFIRMED:-}" ]] || return 0
-    is_experimental_channel "$1" || return 0
-    warn_experimental_channel "$1"
+    is_prestable_channel "$1" || return 0
+    warn_prestable_channel "$1"
     confirm "Install from $1 anyway?" "N" || return 1
     export LANCACHE_CHANNEL_CONFIRMED=1
 }
@@ -2046,8 +2050,8 @@ choose_lancache_channel() {
     list_has "${default}" "${selectable}" \
         || die "The default channel '${default}' is not a channel setup.sh offers."
     while IFS= read -r offered; do
-        if is_experimental_channel "${offered}"; then
-            printf "  %s — experimental daily builds; they may break; not for production.\n" "${offered}"
+        if is_prestable_channel "${offered}"; then
+            printf "  %s — %s.\n" "${offered}" "${PRESTABLE_TEXT}"
         else
             printf "  %s — tested releases; the recommended default.\n" "${offered}"
         fi
@@ -5977,7 +5981,7 @@ To proceed, choose one of these options:
      LANCACHE_IMAGE_TAG=<tag> ./setup.sh install
      <tag>: ${FIXED_TAG_TEXT}
 
-  3. Use the '${testing}' channel (experimental, may break, not for production):
+  3. Use the '${testing}' channel (${PRESTABLE_TEXT}):
      LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install
 
 For details on release channels and their stability, see:
@@ -6011,10 +6015,10 @@ lancache_channel_image_refs() {
 
     print_step "Resolving image channel ${channel}" >&2
     # What: every non-default pointer warns on each run
-    # Why: the other channels are untested daily builds
+    # Why: a pre-stable channel can break a stack
     # From: Issue #1683 | PR #1858
-    if is_experimental_channel "${channel}"; then
-        warn_experimental_channel "${channel}" >&2
+    if is_prestable_channel "${channel}"; then
+        warn_prestable_channel "${channel}" >&2
     fi
     poll_until "$((max * backoff))" "${backoff}" _channel_refs_round \
         || die "Channel ${channel}: ${reason}; no consistent stack within $((max * backoff)) s."
@@ -12290,7 +12294,7 @@ cmd_install() {
     print_step "Release channel"
 
     # What: the default is SOT release.install_channel
-    # Why: an untested channel never installs unwarned
+    # Why: a pre-stable channel never installs unwarned
     # From: Issue #1683 | PR #1858
     install_channel=$(lancache_sot_value install_channel release) || exit $?
     choose_lancache_channel "${install_channel}" install

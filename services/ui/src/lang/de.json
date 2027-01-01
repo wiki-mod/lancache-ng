@@ -209,7 +209,7 @@
   "last": "Letzte",
   "last_3_jobs": "Letzte 3 Jobs",
   "later_start_by_hand": "Später (von Hand starten)",
-  "latest_is_the_tested_release_nightly": "latest ist das geprüfte Release. Nightly ist der Versuchsstand aus current_dev; er kann kaputt sein und ist nicht für den Betrieb.",
+  "latest_is_the_tested_release_nightly": "latest ist das stabile Release. nightly ist die Vorabversion des nächsten Releases; sie ist getestet, kann aber noch Fehler haben und ist nicht für den Betrieb gedacht.",
   "leading_dot_matches_every_subdomain_like": "(Punkt vorne) passt auf jede Subdomain, etwa",
   "lease_time_control": "Lease-Dauer steuern",
   "lease_time_s": "Lease-Zeit (s)",
