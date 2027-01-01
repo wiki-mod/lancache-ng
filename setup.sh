@@ -10996,7 +10996,7 @@ require_env_changes_apply() {
 # Why: a setting that breaks the stack must not stay active
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
-    local install_dir="$1" env_file="$2" what="$3" hint="" check=""
+    local install_dir="$1" env_file="$2" what="$3" hint="" check="" saved="Already set in"
     local failed="The new $3 did not work after the start; the stack is back to the previous $3."
     local -a only=() way_back=(rollback_env_keys "$1" "$2" "$3")
     shift 3
@@ -11026,9 +11026,10 @@ apply_env_change_gated() {
     print_step "Saving configuration"
     begin_settings_change "${env_file}"
     env_keys_write "${SETTINGS_NEW}" "$@"
+    yes_no_or_die "${env_file}" cmp -s -- "${SETTINGS_BEFORE}" "${SETTINGS_NEW}" || saved="Updated:"
     (( ${#way_back[@]} == 0 )) || validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
     apply_settings_change "${install_dir}" "${way_back[@]}"
-    print_ok "Updated: ${env_file} (${*%%=*})"
+    print_ok "${saved} ${env_file} (${*%%=*})"
     start_changed_stack "${install_dir}" "${failed}${hint}" \
         "The new ${what} did not work after the start, and going back to the previous ${what} failed too." "${check}"
 }
