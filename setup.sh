@@ -3132,7 +3132,7 @@ env_keys_write() {
 env_keys_write_locked() {
     local env_file="$1" row key i line
     local -A rows=() lines=() old=() placed=()
-    local -a changed=()
+    local -a changed=() key_lines=()
     shift
     for row in "$@"; do
         key="${row%%=*}"
@@ -3159,7 +3159,8 @@ env_keys_write_locked() {
     (( ${#changed[@]} > 0 )) || return 0
     for key in "${changed[@]}"; do
         row="${rows["${key}"]}"
-        for line in ${lines["${key}"]:-}; do
+        list_items_into key_lines "${lines["${key}"]:-}"
+        for line in "${key_lines[@]}"; do
             if [[ "${row}" == *=* && -z "${placed["${key}"]:-}" ]]; then
                 _ENV_P_TEXT[line]="${row}" placed["${key}"]=1
             else
