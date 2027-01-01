@@ -7916,7 +7916,8 @@ up and verified, and a failed health check rolls back to the pre-update
 backup this command takes automatically.
 
 LANCACHE_SETUP_GIT_REF=<branch, tag or commit> updates to that code instead of
-the channel's. Name the branch of the channel to follow it again.
+the channel's. A branch stays until the branch of the channel is named; after
+a tag or a commit the next update follows the channel again.
 EOF
             ;;
         auto-update)
