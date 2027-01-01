@@ -173,10 +173,14 @@ readonly -a STACK_TOOLS=(curl jq dig ip ss flock tar rsync realpath grep)
 REQUIREMENTS_TEXT="${STACK_TOOLS[*]} git arping,
 the programs for secrets and archives, and Docker with
 the Compose v2 and Buildx plugins"
+# What: what stands before the commit in an image tag
+# Why: the tag is built, cut and told apart by one word
+# From: Issue #1683 | PR #2044
+readonly COMMIT_TAG_PREFIX="sha-"
 # What: the forms is_fixed_image_tag takes, in words
 # Why: every message about a wrong tag names the same ones
 # From: Issue #1683 | PR #2044
-readonly FIXED_TAG_TEXT="sha-<40-hex commit SHA>, vX.Y.Z or vX.Y.Z-rc.N"
+readonly FIXED_TAG_TEXT="${COMMIT_TAG_PREFIX}<40-hex commit SHA>, vX.Y.Z or vX.Y.Z-rc.N"
 # What: what a channel besides the release one holds
 # Why: warning, menu and hint say the same (AG-REL-009)
 # From: Issue #1683 | PR #2044
@@ -5605,7 +5609,7 @@ is_fixed_image_tag() {
 # Why: AG-REL-015 needs 40 hex; the channel picks images
 # From: Issue #1683 | PR #2044
 is_short_commit_tag() {
-    [[ "$1" == sha-* ]] && ! is_commit_image_tag "$1"
+    [[ "$1" == "${COMMIT_TAG_PREFIX}"* ]] && ! is_commit_image_tag "$1"
 }
 
 # What: validates the image tag before any compose pull
@@ -5756,7 +5760,7 @@ lancache_tag_kind() {
     # What: misspelled fixed tags count as fixed, too
     # Why: validate names them; as nothing they would pass
     # From: Issue #1683 | PR #2044
-    elif is_fixed_image_tag "${tag}" || [[ "${tag}" == sha-* || "${tag}" == v[0-9]* ]]; then
+    elif is_fixed_image_tag "${tag}" || [[ "${tag}" == "${COMMIT_TAG_PREFIX}"* || "${tag}" == v[0-9]* ]]; then
         printf 'fixed\n'
     fi
 }
@@ -5813,7 +5817,7 @@ lancache_channel_code_ref() {
         # Why: a bad tag stops here, not at the caller
         # From: Issue #1683 | PR #1858
         validate_lancache_image_tag "${tag}"
-        printf '%s\n' "${tag#sha-}"
+        printf '%s\n' "${tag#"${COMMIT_TAG_PREFIX}"}"
         return 0
     fi
     channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
@@ -6177,7 +6181,7 @@ channel_images_commit() {
 # Why: labels name build commits, sha tags name later ones
 # From: Issue #1683 | PR #2020
 channel_stack_commit() {
-    local repo="$1" tip newest rows ref commit commits fits digest digest_rc max
+    local repo="$1" tip newest rows ref commit commits fits digest digest_rc max tag_ref
     tip=$(commit_of_ref "${repo}" "${ORIGIN_BRANCHES}/$2") || exit $?
     newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
     [[ -n "${newest}" ]] || { printf '%s\n' "${tip}"; return 0; }
@@ -6197,8 +6201,9 @@ channel_stack_commit() {
             # Why: a registry fault must not pick older code
             # From: Issue #1683 | PR #2020
             digest_rc=0
-            image_digest_into digest "${ref%@*}:sha-${commit}" 0 || digest_rc=$?
-            [[ "${digest_rc}" != 2 ]] || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
+            tag_ref="${ref%@*}:${COMMIT_TAG_PREFIX}${commit}"
+            image_digest_into digest "${tag_ref}" 0 || digest_rc=$?
+            [[ "${digest_rc}" != 2 ]] || die "Failed to read ${tag_ref} (${digest})."
             if [[ "${digest_rc}" = 1 || "${digest}" != "${ref#*@}" ]]; then
                 fits=0
                 break
