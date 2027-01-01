@@ -11532,7 +11532,7 @@ secondary_register_post() {
 # Why: the operator gives only the name, not the dir
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" info="" dir known rows dir_settings dir_name env_name
+    local name="$1" info="" dir known rows dir_settings dir_name
     local -a found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
@@ -11566,10 +11566,8 @@ own_secondary_dir() {
         [[ -f "${dir}/docker-compose.yml" ]] || continue
         install_dir_is secondary "${dir}" || continue
         dir=$(physical_dir "${dir}") || exit $?
-        env_name=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env") || exit $?
-        if [[ "${env_name}" = "${name}" || "${dir##*/}" = "${name}" ]]; then
-            found+=("${dir}")
-        fi
+        dir_name=$(secondary_name_of "${dir}") || continue
+        [[ "${dir_name}" != "${name}" ]] || found+=("${dir}")
     done
     [[ "${#found[@]}" -gt 0 ]] || return 0
     # What: of several, the one whose container runs
