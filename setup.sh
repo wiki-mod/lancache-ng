@@ -13,7 +13,7 @@ if test -z "${BASH_VERSION:-}"; then
     exit 1
 fi
 # What: unset names stop setup; a pipe fails with any part
-# Why: each command names its failure; set -e misses some
+# Why: conditions switch set -e off; || checks instead
 # From: Issue #1683 | PR #2017
 set -uo pipefail
 # What: a fixed C locale for every tool this script calls
