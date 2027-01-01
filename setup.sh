@@ -5618,6 +5618,17 @@ checkout_head_tags() {
     git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
 }
 
+# What: true if checkout $1 is the code fixed tag $2 names
+# Why: the images of a tag fit only its own code
+# From: Issue #1683 | PR #2044
+checkout_is_code_of_tag() {
+    local head names wanted
+    head=$(checkout_head "$1") || exit $?
+    names=$(checkout_head_tags "$1") || exit $?
+    wanted=$(lancache_channel_code_ref "" "$2") || exit $?
+    list_has "${wanted}" "${head}"$'\n'"${names}"
+}
+
 # What: resolves the registry: shell env, .env, then the SOT
 # Why: a bad value would fail only at the first pull
 # From: Issue #1683 | PR #1858
@@ -8901,9 +8912,7 @@ require_local_source_fits() {
         || die "The checkout ${SCRIPT_DIR} has changes that are not committed; commit them, so the install holds them too. Nothing was changed."$'\n'"${changes}"
     head=$(checkout_head "${SCRIPT_DIR}") || exit $?
     if [[ "${kind}" = fixed ]]; then
-        names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
-        wanted=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
-        list_has "${wanted}" "${head}"$'\n'"${names}" \
+        checkout_is_code_of_tag "${SCRIPT_DIR}" "${tag}" \
             || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
         return 0
     fi
@@ -9571,7 +9580,7 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" env_file joined repo_root
+    local install_dir="$1" env_file joined repo_root tag
     # What: the same host check and tools as an install
     # Why: an old host may lack what the new code needs
     # From: Issue #1683 | PR #2044
@@ -9586,6 +9595,13 @@ perform_stack_update_flow() {
     install_dir_is v0.3 "${install_dir}" || env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
         update_resume_handoff
+        # What: a kept image tag must name the code now here
+        # Why: v0.4.0 moves its code on and keeps the images
+        # From: Issue #1683 | PR #2044
+        tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
+        if is_fixed_image_tag "${tag}" && ! checkout_is_code_of_tag "${LANCACHE_UPDATE_REPO}" "${tag}"; then
+            die "This stack keeps the images of ${tag}, and the newer code does not run with them. To update, remove LANCACHE_IMAGE_TAG from the .env or .env.local in ${install_dir}, then run setup.sh update again. To stay on ${tag}, no update is needed."
+        fi
     else
         # What: an update without work keeps the stack up
         # Why: the backup would stop it for nothing
