@@ -3565,14 +3565,14 @@ stack_code_dir() {
     printf '%s\n' "${1%/"${PROD_STACK_REL}"}"
 }
 
-# What: true when git tracks the .env of stack dir $1
-# Why: a v0.3 .env is a git template; a write blocks git
+# What: true when git tracks the file $2 of stack dir $1
+# Why: a write or a delete would block git; an error stops
 # From: Issue #1683 | PR #2044
-git_tracks_env() {
+git_tracks_file() {
     local tracked code
     code=$(stack_code_dir "$1") || exit $?
     [[ -e "${code}/.git" ]] || return 1
-    tracked=$(git -C "$1" ls-files -- .env) \
+    tracked=$(git -C "$1" ls-files -- "$2") \
         || die "Failed to read the git index of $1 (exit $?)."
     [[ -n "${tracked}" ]]
 }
@@ -3582,7 +3582,7 @@ git_tracks_env() {
 # From: Issue #1683 | PR #2044
 keep_tracked_env() {
     local template
-    [[ -f "$1/.env" ]] && git_tracks_env "$2" || return 0
+    [[ -f "$1/.env" ]] && git_tracks_file "$2" .env || return 0
     if [[ ! -e "$1/.env${OVERRIDE_SUFFIX}" ]]; then
         mv -- "$1/.env" "$1/.env${OVERRIDE_SUFFIX}" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
         print_warn "Git tracks $2/.env; the settings of the backup go to $2/.env${OVERRIDE_SUFFIX}."
@@ -3624,7 +3624,7 @@ runtime_env_file_for_install_dir() {
     # What: next to a .env git tracks, .env.local counts
     # Why: a v0.3 .env is a git template; a write blocks git
     # From: Issue #1683 | PR #2020
-    if [[ -f "${env_file}${OVERRIDE_SUFFIX}" ]] && git_tracks_env "$1"; then
+    if [[ -f "${env_file}${OVERRIDE_SUFFIX}" ]] && git_tracks_file "$1" .env; then
         env_file="${env_file}${OVERRIDE_SUFFIX}"
     fi
     printf '%s\n' "${env_file}"
@@ -9355,7 +9355,7 @@ retire_v03_stack() {
     # From: Issue #1683 | PR #2044
     while IFS= read -r copy; do
         [[ -f "${old_dir}/${copy}" ]] || continue
-        [[ ! -e "${old_dir}/.git" ]] || ! git -C "${old_dir}" ls-files --error-unmatch -- "${copy}" > /dev/null 2>&1 || continue
+        ! git_tracks_file "${old_dir}" "${copy}" || continue
         rm -f -- "${old_dir:?}/${copy:?}" || die "Failed to remove ${old_dir}/${copy} (exit $?)."
         remove_empty_dirs_up "${old_dir}" "${copy%/*}"
     done <<< "${bundle}"
