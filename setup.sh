@@ -25,6 +25,13 @@ export LANG=C LC_ALL=C
 # From: Issue #1683 | PR #2020
 umask 022 || exit $?
 
+# What: this run uses the code dir $1 from here on
+# Why: calls and messages must name one setup.sh
+# From: Issue #1683 | PR #2044
+use_code_dir() {
+    SCRIPT_DIR="$1" SETUP_SH="$1/setup.sh"
+}
+
 # What: directory of this setup.sh; /dev/null from a pipe
 # Why: no path built on it may exist when run from a pipe
 # From: Issue #1683 | PR #2017
@@ -32,7 +39,7 @@ SCRIPT_DIR=/dev/null SETUP_SH=setup.sh
 if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
     SCRIPT_DIR=$(dirname -- "${BASH_SOURCE[0]}") || exit $?
     SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
-    SETUP_SH="${SCRIPT_DIR}/setup.sh"
+    use_code_dir "${SCRIPT_DIR}"
 fi
 # What: the units this script manages
 # Why: start, stop, checks and messages must name one unit
@@ -4065,7 +4072,7 @@ start_stack_later() {
     local install_dir="$1" env_file="$2" unit command
     local -a units=("${STACK_UNITS[@]}")
     if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
-        command=$(stack_start_command "${install_dir}" "${SCRIPT_DIR}/setup.sh") || exit $?
+        command=$(stack_start_command "${install_dir}") || exit $?
         printf "\n  Not started. Start later with: %s\n\n" "${command}"
         return 0
     fi
@@ -9464,7 +9471,7 @@ update_code_plan() {
         # Why: other setup.sh code does not fit its compose
         # From: Issue #1683 | PR #2020
         [[ ! -f "${_plan_repo}/setup.sh" ]] || yes_no_or_die "${_plan_repo}/setup.sh" cmp -s -- "${SCRIPT_DIR}/setup.sh" "${_plan_repo}/setup.sh" \
-            || die "The code in ${_plan_repo} stays as it is, and ${SCRIPT_DIR}/setup.sh is another version. Clear the reason above and rerun, or run ${_plan_repo}/setup.sh update ${install_dir}. The stack was not changed."
+            || die "The code in ${_plan_repo} stays as it is, and ${SETUP_SH} is another version. Clear the reason above and rerun, or run ${_plan_repo}/setup.sh update ${install_dir}. The stack was not changed."
         return 0
     fi
     pin_channel_stack "${_plan_repo}" "${_plan_target}" "${_UPDATE_ENV_FILE}"
@@ -9780,7 +9787,7 @@ perform_stack_update_flow() {
         write_lancache_host_services "${install_dir}"
         remove_root_checkout "${DEFAULT_INSTALL_DIR}" "${install_dir}"
     fi
-    write_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
+    write_top_setup_sh || print_warn "The stack is updated; use ${SETUP_SH} for now."
     refresh_host_services "${install_dir}"
     resume_convergence
     revive_convergence "${install_dir}"
@@ -10051,9 +10058,9 @@ cmd_openrc_loop() {
         [[ "${job}" != auto-update ]] || daily_run_mark
         rc=0
         if [[ "${job}" = converge ]]; then
-            "${SCRIPT_DIR}/setup.sh" converge-tick "${stack_dir}" || rc=$?
+            "${SETUP_SH}" converge-tick "${stack_dir}" || rc=$?
         else
-            "${SCRIPT_DIR}/setup.sh" auto-update "${stack_dir}" || rc=$?
+            "${SETUP_SH}" auto-update "${stack_dir}" || rc=$?
         fi
         next="${interval}"
         [[ "${job}" != auto-update ]] || next=$(daily_run_delay) || exit $?
@@ -11797,7 +11804,7 @@ cmd_secondary() {
     export LANCACHE_IMAGE_PREFIX="${image_value:-${response_image_prefix}}"
     install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "${again[@]}"
     unset LANCACHE_SECONDARY_TOKEN
-    SCRIPT_DIR="${CHANNEL_CODE_DIR}"
+    use_code_dir "${CHANNEL_CODE_DIR}"
     load_script_dir_sot
     # What: the secondary runs from deploy/prod of the clone
     # Why: one compose file; the stored role picks dns only
@@ -12849,6 +12856,7 @@ cmd_install() {
     # Why: the printed commands outlive a channel switch
     # From: Issue #1683 | PR #2044
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || SCRIPT_DIR=$(channel_active_link) || exit $?
+    use_code_dir "${SCRIPT_DIR}"
     ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
     # What: old settings are done; the .env stands
     # Why: up to here an abort goes back to the old settings
@@ -12883,9 +12891,9 @@ cmd_install() {
         fi
         case "${upstream_rc}" in
             0) print_ok "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} is in use" ;;
-            1) print_warn "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} did not work; LanCache-NG resolves names itself. Set it again with: ${SCRIPT_DIR}/setup.sh configure-upstream-dns" ;;
+            1) print_warn "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} did not work; LanCache-NG resolves names itself. Set it again with: ${SETUP_SH} configure-upstream-dns" ;;
             *)
-                print_error "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} did not work, and switching it off failed; see: ${SCRIPT_DIR}/setup.sh debug"
+                print_error "External DNS server ${answer[DNS_UPSTREAM_SERVERS]} did not work, and switching it off failed; see: ${SETUP_SH} debug"
                 install_healthy=0
                 ;;
         esac
@@ -12924,7 +12932,7 @@ cmd_install() {
             "Use" "install on clients for HTTPS mode" "Guide" "${LANCACHE_REPO_URL}/wiki"
     fi
     print_values "Configure DNS on clients" "HTTP mode (no certificate)" "${answer[IP_HTTP]}" "HTTPS mode (with certificate)" "${answer[IP_HTTPS]}"
-    print_values "Commands" "Status" "${SCRIPT_DIR}/setup.sh debug" "Update" "${SCRIPT_DIR}/setup.sh update"
+    print_values "Commands" "Status" "${SETUP_SH} debug" "Update" "${SETUP_SH} update"
     # What: show the token a secondary registers with
     # Why: the operator needs it to register a secondary
     # From: Issue #1683 | PR #1980
