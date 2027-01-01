@@ -2129,7 +2129,7 @@ run_kea_dhcp_activation_preflight() {
         DHCP_RUNLEVEL=off stack_compose "${INSTALL_DIR}" "${env_file}" up -d --no-deps "${svc}" \
             || die "Failed to start ${svc} for the DHCP probe (exit $?)."
     fi
-    output=$(stack_compose "${INSTALL_DIR}" "${env_file}" exec -T "${svc}" lancache-ng ui dhcp-probe) || probe_rc=$?
+    output=$(stack_exec "${INSTALL_DIR}" "${env_file}" "${svc}" lancache-ng ui dhcp-probe) || probe_rc=$?
     if [[ -z "${running}" ]]; then
         stack_compose "${INSTALL_DIR}" "${env_file}" stop "${svc}" || die "Failed to stop ${svc} again (exit $?)."
     fi
