@@ -4128,15 +4128,22 @@ unit_setup_sh() {
     printf '%s/setup.sh\n' "${root}"
 }
 
-# What: $1 as one systemd word; $2 = 1 for the program
-# Why: a space would split it; a plain path stays unchanged
+# What: $1 for a unit: argument, or $2 program or line
+# Why: systemd reads %, $ and spaces by the kind of value
 # From: Issue #1683 | PR #2017
 systemd_word() {
     local word="${1//%/%%}"
+    # What: WorkingDirectory= takes the rest of the line
+    # Why: quotes would become part of the path
+    # From: Issue #1683 | PR #2017
+    if [[ "${2:-}" = line ]]; then
+        printf '%s\n' "${word}"
+        return 0
+    fi
     # What: $$ is a dollar sign in arguments only
     # Why: systemd expands no variable in the program path
     # From: Issue #1683 | PR #2017
-    [[ "${2:-}" = 1 ]] || word="${word//\$/\$\$}"
+    [[ "${2:-}" = program ]] || word="${word//\$/\$\$}"
     if [[ ! "$1" =~ ^[A-Za-z0-9/._:@%+,=-]+$ ]]; then
         word="${word//\\/\\\\}"
         word="\"${word//\"/\\\"}\""
@@ -4230,11 +4237,9 @@ write_lancache_systemd_units() {
     restart_seconds=$(runtime_default_in "${defaults}" STACK_UNIT_RESTART_SECONDS) || exit $?
     update_calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
     update_spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
-    # What: quoted words; WorkingDirectory= only escapes %
-    # Why: systemd takes the rest of that line as it is
-    # From: Issue #1683 | PR #2017
-    local work_dir="${stack_dir//%/%%}"
-    setup_sh=$(systemd_word "${setup_sh}" 1) || exit $?
+    local work_dir
+    work_dir=$(systemd_word "${stack_dir}" line) || exit $?
+    setup_sh=$(systemd_word "${setup_sh}" program) || exit $?
     stack_dir=$(systemd_word "${stack_dir}") || exit $?
     start_words=$(stack_command_words "${setup_sh}" "${stack_dir}" start) || exit $?
     stop_words=$(stack_command_words "${setup_sh}" "${stack_dir}" stop) || exit $?
