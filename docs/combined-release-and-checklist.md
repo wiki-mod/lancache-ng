@@ -820,7 +820,12 @@ release, once with the same channel and once with another one:
   timer from before with a healthy stack;
 - `setup.sh install` over the stack, once for the same and once for another
   channel, ended with "Overwrite?" no: `current`, the code of both channels and
-  `.env` are unchanged.
+  `.env` are unchanged;
+- `update` of a v0.4.0 stack with `LANCACHE_IMAGE_TAG=v0.4.0` in its settings:
+  exit 1, the message names that key, and the stack of v0.4.0 is healthy with
+  the same settings;
+- `curl … | sudo LANCACHE_IMAGE_TAG=v0.4.0 bash -s -- install` on a new host: it
+  ends, and the code and the images are those of v0.4.0.
 
 When a release is merged into `master` and its images are not published yet, run
 `curl … | sudo bash -s -- install` on a new host: it installs the previous

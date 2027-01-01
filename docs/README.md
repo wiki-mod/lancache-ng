@@ -525,7 +525,11 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
   with the pulled `setup.sh`. A failed update returns the checkout to its previous
   revision together with the restored configuration. A checkout on another
   branch, or with changed tracked files, is left where it is; one on another
-  branch moves when `LANCACHE_SETUP_GIT_REF` names a ref.
+  branch moves when `LANCACHE_SETUP_GIT_REF` names a ref. When the `setup.sh`
+  of v0.4.0 pulls newer code although the settings keep
+  `LANCACHE_IMAGE_TAG=v0.4.0`, the newer code stops before it starts that
+  stack, and the code and the stack from before run again; remove the key to
+  update.
 - Each channel has its own code directory below the state root:
   `/opt/lancache-ng/latest` (from `master`) and `/opt/lancache-ng/nightly`
   (from `current_dev`). `/opt/lancache-ng/current` points to the one in use.
