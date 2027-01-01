@@ -11636,7 +11636,7 @@ cmd_secondary() {
     local response ddns_tsig_key tag_input secondary_rule_text
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
-    local existing_env_file="" lancache_image_channel
+    local existing_env_file="" image_value
     local secondary_env_file bad_response found install_dir move_from="" found_settings="" settings_dir
     local response_tag_kind primary_channel primary_tag_hint https_kept="" move_ran=0
     local secondary_zones local_reverse
@@ -11696,7 +11696,7 @@ cmd_secondary() {
     # Why: --rotate asks again only for the token
     # From: Issue #1683 | PR #2017
     if [[ -n "${existing_env_file}" ]]; then
-        for key in PRIMARY_URL LISTEN_IP LISTEN_IP_HTTPS IP_HTTP LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX; do
+        for key in PRIMARY_URL LISTEN_IP LISTEN_IP_HTTPS IP_HTTP LANCACHE_IMAGE_CHANNEL; do
             stored["${key}"]=$(get_env_var "${key}" "${existing_env_file}") || exit $?
         done
         # What: a stored loopback bind means HTTPS is off
@@ -11722,10 +11722,12 @@ cmd_secondary() {
         # From: Issue #1683 | PR #2021
         if [[ -z "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
             channel_default="${release_channel}"
-            if [[ -n "${stored[LANCACHE_IMAGE_CHANNEL]:-}" ]]; then
-                stored[LANCACHE_IMAGE_CHANNEL]=$(lancache_stack_pointer_channel_for "${stored[LANCACHE_IMAGE_CHANNEL]}") || exit $?
-                if channel_problem=$(is_offered_channel "${stored[LANCACHE_IMAGE_CHANNEL]}"); then
-                    channel_default="${stored[LANCACHE_IMAGE_CHANNEL]}"
+            image_value=$(stack_image_tag "${existing_env_file}") || exit $?
+            image_value=$(lancache_channel_of "${stored[LANCACHE_IMAGE_CHANNEL]:-}" "${image_value}") || exit $?
+            if [[ -n "${image_value}" ]]; then
+                image_value=$(lancache_stack_pointer_channel_for "${image_value}") || exit $?
+                if channel_problem=$(is_offered_channel "${image_value}"); then
+                    channel_default="${image_value}"
                 else
                     print_warn "Not a channel${channel_problem:+: ${channel_problem}}"
                 fi
@@ -11752,8 +11754,7 @@ cmd_secondary() {
     # What: no terminal: env, stored, else release channel
     # Why: the clone needs one channel before any change
     # From: Issue #1683 | PR #2017
-    [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored[LANCACHE_IMAGE_CHANNEL]:-${release_channel}}"
-    validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+    LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${existing_env_file}") || exit $?
     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" \
         "--primary=${primary}" "--token (or LANCACHE_SECONDARY_TOKEN)=${token}"
     setting_passes answer PRIMARY_URL why || die "--primary: ${why} (${PRIMARY_URL_EXAMPLE})"
@@ -11777,15 +11778,14 @@ cmd_secondary() {
     # What: the chosen channel, checked against the primary
     # Why: the primary names its channel after the clone
     # From: Issue #1683 | PR #2017
-    lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
     primary_channel=$(lancache_channel_of "${response_image_channel}" "${response_image_tag}") || exit $?
     if [[ -n "${primary_channel}" ]]; then
         primary_channel=$(lancache_stack_pointer_channel_for "${primary_channel}") || exit $?
         primary_tag_hint=""
         response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
         [[ "${response_tag_kind}" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
-        [[ "${primary_channel}" = "${lancache_image_channel}" ]] \
-            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
+        [[ "${primary_channel}" = "${LANCACHE_IMAGE_CHANNEL}" ]] \
+            || die "The primary runs the ${primary_channel} channel, this secondary chose ${LANCACHE_IMAGE_CHANNEL}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
     fi
 
     ensure_stack_requirements_installed
@@ -11805,8 +11805,10 @@ cmd_secondary() {
     # What: registry: the shell's, the stored, the primary's
     # Why: the code must fit the images that will run
     # From: Issue #1683 | PR #2044
-    export LANCACHE_IMAGE_REGISTRY="${LANCACHE_IMAGE_REGISTRY:-${stored[LANCACHE_IMAGE_REGISTRY]:-${response_image_registry}}}"
-    export LANCACHE_IMAGE_PREFIX="${LANCACHE_IMAGE_PREFIX:-${stored[LANCACHE_IMAGE_PREFIX]:-${response_image_prefix}}}"
+    image_value=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${existing_env_file}") || exit $?
+    export LANCACHE_IMAGE_REGISTRY="${image_value:-${response_image_registry}}"
+    image_value=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${existing_env_file}") || exit $?
+    export LANCACHE_IMAGE_PREFIX="${image_value:-${response_image_prefix}}"
     install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "${again[@]}"
     unset LANCACHE_SECONDARY_TOKEN
     SCRIPT_DIR="${CHANNEL_CODE_DIR}"
@@ -11938,7 +11940,7 @@ cmd_secondary() {
     # From: Issue #1683 | PR #2044
     env_keys_write "${secondary_env_file}" "${old_rows_local[@]}" "PRIMARY_URL=${primary}" "DNS_SECONDARY_NAME=${name}" \
         "DNS_REPLICATION_ROLE=${bind_role}" "LISTEN_IP=${answer[LISTEN_IP]}" "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${answer[LISTEN_IP_HTTPS]}" \
-        "LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}" "LANCACHE_IMAGE_TAG=${tag_input}"
+        "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}" "LANCACHE_IMAGE_TAG=${tag_input}"
     env_key_fill LANCACHE_IMAGE_REGISTRY "${secondary_env_file}" empty "${LANCACHE_IMAGE_REGISTRY}" || exit $?
     env_key_fill LANCACHE_IMAGE_PREFIX "${secondary_env_file}" empty "${LANCACHE_IMAGE_PREFIX}" || exit $?
     read_secondary_kit "${kit}" "${secondary_env_file}"
