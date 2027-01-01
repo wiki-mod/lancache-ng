@@ -5444,9 +5444,16 @@ keep_convergence_paused() {
 # Why: each kind of run has something else to bring back
 # From: Issue #1683 | PR #2044
 roll_back_if_stopped() {
+    local env_file
     _UPDATE_ROLLBACK_DIR="$1"
     _UPDATE_ROLLBACK=("${@:2}")
     on_exit rollback_stopped_update
+    # What: an update remembers the image pins it began with
+    # Why: a restore by v0.4.0 derives them from the tag
+    # From: Issue #1683 | PR #2044
+    [[ "$2" = rollback_stack_update && -z "${_UPDATE_IMAGE_PINS}" ]] || return 0
+    env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
+    _UPDATE_IMAGE_PINS=$(lancache_image_refs_in_env "${env_file}") || exit $?
 }
 
 # What: exit handler: a stopped run goes its way back
@@ -9603,7 +9610,6 @@ perform_stack_update_flow() {
     [[ -e "${install_dir}/.env" ]] || _UPDATE_ENV_RENAMED=1
     env_file=$(runtime_env_file_for_install_dir "${install_dir}" write) || exit $?
     set_health_context "${install_dir}" "${env_file}"
-    _UPDATE_IMAGE_PINS=$(lancache_image_refs_in_env "${env_file}") || exit $?
     # What: new key names join before the first compose call
     # Why: after git pull the new compose needs them at once
     # From: Issue #1683 | PR #1912
