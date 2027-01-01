@@ -11241,7 +11241,7 @@ cmd_configure_upstream_dns() {
     open_stack install_dir env_file "${1:-}" primary write
     print_step "Reading current configuration"
 
-    local old_servers old_zones old_unsigned old_reverse dhcp_mode key
+    local old_servers old_zones old_unsigned old_reverse dhcp_mode key default row
     local -A net=()
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES
     local -a changes=()
@@ -11277,9 +11277,17 @@ cmd_configure_upstream_dns() {
     print_upstream_block "New configuration" "${DNS_UPSTREAM_SERVERS}" "${DNS_UPSTREAM_ZONES}" \
         "${DNS_UPSTREAM_UNSIGNED_ZONES}" "${DNS_LOCAL_REVERSE_ZONES}"
 
-    for key in "${DNS_UPSTREAM_KEYS[@]}" DNS_LOCAL_REVERSE_ZONES; do
+    for key in "${DNS_UPSTREAM_KEYS[@]}"; do
         changes+=("${key}=${!key}")
     done
+    # What: the PTR switch is stored only off its default
+    # Why: a copied default would hide a later SOT change
+    # From: Issue #1683 | PR #2044
+    if [[ "${DNS_LOCAL_REVERSE_ZONES}" != "${old_reverse}" ]]; then
+        default=$(sot_flag DNS_LOCAL_REVERSE_ZONES) || exit $?
+        row=$(env_row_unless_default DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${default}") || exit $?
+        changes+=("${row}")
+    fi
     require_env_changes_apply "${env_file}" "${changes[@]}"
     confirm_apply_changes
     apply_env_change_gated "${install_dir}" "${env_file}" "external DNS setting" --check dns_upstream_works "${changes[@]}"
@@ -12629,7 +12637,7 @@ cmd_install() {
         print_ok "DHCP skipped — existing router DHCP remains active"
     fi
 
-    # What: local private PTR zones, SOT default off
+    # What: local private PTR zones, from the SOT default
     # Why: kea DDNS writes PTR records into these zones
     # From: Issue #1918 | PR #1858
     print_step "Reverse lookups (PTR)"
