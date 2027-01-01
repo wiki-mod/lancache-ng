@@ -3479,12 +3479,13 @@ install_state_root() {
 # Why: a channel switch then swaps code, never settings
 # From: Issue #1683 | PR #2017
 secondary_settings_dir() {
-    local dir="${1%/}" root
-    root="${dir%/*/"${PROD_STACK_REL}"}"
+    local dir="${1%/}" code root
+    code=$(stack_code_dir "${dir}") || exit $?
+    root="${code%/*}"
     # What: the state root, also inside an unpacked backup
     # Why: restore reads the archived stack the same way
     # From: Issue #1683 | PR #2017
-    if [[ "${root}" != "${dir}" && ! -e "${root}/${SECONDARY_SETTINGS_NAME}/docker-compose.yml" ]] \
+    if [[ "${code}" != "${dir}" && ! -e "${root}/${SECONDARY_SETTINGS_NAME}/docker-compose.yml" ]] \
         && { [[ "${root}" = */"${DEFAULT_INSTALL_DIR#/}" ]] || is_channel_root_dir "${root}/"; }; then
         dir="${root}/${SECONDARY_SETTINGS_NAME}"
     fi
