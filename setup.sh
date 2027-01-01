@@ -4853,7 +4853,7 @@ config_prod_moved_keys() {
 # Why: compose environment would shadow them silently
 # From: Issue #1683 | PR #1858
 adopt_moved_config_prod_keys() {
-    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env value current
+    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env value current kept
     local -A taken=()
     install_dir_is prod "${install_dir}" || return 0
     repo_root=$(legacy_repo_root "${install_dir}") || exit $?
@@ -4862,6 +4862,7 @@ adopt_moved_config_prod_keys() {
     # Why: a failed update must never lose an operator value
     # From: Issue #1683 | PR #1858
     while read -r svc key target; do
+        [[ "${step}" != aside ]] || break
         local_env="${repo_root}/config/prod/${svc}.local.env"
         env_raw_assignments "${key}" "${local_env}" exists only || continue
         if [[ "${step}" = drop ]]; then
@@ -4884,7 +4885,7 @@ adopt_moved_config_prod_keys() {
         [[ "${value}" == "${current}" ]] \
             || die "${key}=${value} in ${local_env} differs from ${target}=${current} in ${env_file}; both must be the same address. Set ${target}, remove ${key} from ${local_env}, then rerun setup.sh update."
     done <<< "${rows}"
-    [[ "${step}" = drop ]] || return 0
+    [[ "${step}" != copy ]] || return 0
     # What: an emptied legacy <svc>.local.env is deleted
     # Why: AG-SETUP-001: config/prod files must be deleted
     # From: Issue #1683 | PR #1858
@@ -4892,6 +4893,14 @@ adopt_moved_config_prod_keys() {
     [[ -d "${dir}" ]] || return 0
     for file in "${dir}"/*.local.env; do
         [[ -f "${file}" ]] || continue
+        # What: aside: install keeps the file, renamed
+        # Why: an update must not undo the new answers
+        # From: Issue #1683 | PR #2044
+        if [[ "${step}" = aside ]]; then
+            move_aside_into kept "${file}" install
+            print_warn "Moved the old settings ${file} to ${kept}; this install writes ${env_file} alone."
+            continue
+        fi
         left=$(env_file_keys "${file}") || exit $?
         if [[ -n "${left}" ]]; then
             joined=$(lines_joined ', ' "${left}") || exit $?
@@ -4907,12 +4916,12 @@ adopt_moved_config_prod_keys() {
     remove_empty_dirs_up "${dir%/*}" "${dir##*/}"
 }
 
-# What: ends the use of old settings that .env now holds
+# What: ends the use of old settings; $3 aside keeps files
 # Why: a rollback restores .env alone and needs them again
 # From: Issue #1683 | PR #2044
 retire_old_settings() {
     merge_retired_ui_settings "$1" "$2" retire || exit $?
-    adopt_moved_config_prod_keys "$1" "$2" drop
+    adopt_moved_config_prod_keys "$1" "$2" "${3:-drop}"
 }
 
 # What: the config/prod templates with local edits
@@ -12868,10 +12877,6 @@ cmd_install() {
     # From: Issue #1683 | PR #2017
     run_kea_dhcp_activation_preflight "${ENV_FILE}"
 
-    # What: old UI settings are marked done; the .env stands
-    # Why: up to here an abort goes back to the old settings
-    # From: Issue #1683 | PR #2017
-    merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
     apply_settings_change
     turn_current_when_ready
     # What: this run is named by the link from here on
@@ -12879,6 +12884,10 @@ cmd_install() {
     # From: Issue #1683 | PR #2044
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || SCRIPT_DIR=$(channel_active_link) || exit $?
     ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
+    # What: old settings are done; the .env stands
+    # Why: up to here an abort goes back to the old settings
+    # From: Issue #1683 | PR #2017
+    retire_old_settings "${INSTALL_DIR}" "${ENV_FILE}" aside || exit $?
 
     # What: "Start now? n" stops here, units on for boot
     # Why: the stack must still start at the next boot
