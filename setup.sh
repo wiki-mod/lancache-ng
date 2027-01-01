@@ -1370,9 +1370,10 @@ is_lan_domain() {
 # Why: install and configure-upstream-dns ask the same
 # From: Issue #1918 | PR #1858
 prompt_dns_upstream() {
-    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5" reverse="${6:-}"
+    local servers="$1" zones="$2" unsigned="$3" own lan reverse=""
+    local -n _net_ref="$4"
     local use_yn="N" scope="all"
-    local -a entries
+    local -a entries lan_zones
     [[ -z "${servers}" ]] || use_yn="Y"
     [[ -z "${zones}" ]] || scope="domains"
     printf "  Names LanCache-NG does not know (for example your NAS) are\n"
@@ -1381,6 +1382,16 @@ prompt_dns_upstream() {
     DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
     if ! confirm "Use an external DNS server?" "${use_yn}"; then
         return 0
+    fi
+    # What: own IPs and zones, from the .env names in $4
+    # Why: a zone of this stack is never forwarded
+    # From: Issue #1683 | PR #2044
+    own="${_net_ref[IP_HTTP]},${_net_ref[IP_HTTPS]}"
+    list_items_into lan_zones "${_net_ref[DHCP_DOMAIN]} ${_net_ref[DNS_EXTRA_LAN_DOMAINS]}"
+    lan="${lan_zones[*]}"
+    if [[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]]; then
+        reverse="${_net_ref[DNS_PRIVATE_REVERSE_ZONES]:-}"
+        [[ -n "${reverse}" ]] || reverse=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
     fi
     while true; do
         ask_list entries "DNS server IPs (space or comma separated)" "${servers}" "DNS server" dns_upstream_server_problem "${own}"
@@ -11094,9 +11105,8 @@ cmd_configure_upstream_dns() {
     open_stack install_dir env_file "${1:-}" primary write
     print_step "Reading current configuration"
 
-    local ip_http ip_https lan extra_lan
-    local -a lan_zones
-    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" key
+    local old_servers old_zones old_unsigned old_reverse dhcp_mode key
+    local -A net=()
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES
     local -a changes=()
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
@@ -11105,14 +11115,10 @@ cmd_configure_upstream_dns() {
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
     old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
     dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
-    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
-    ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
-    lan=$(env_or_sot_default DHCP_DOMAIN "${env_file}") || exit $?
-    # What: extra LAN domains join the local zone list
-    # Why: none of them may be forwarded upstream
-    # From: Issue #1683 | PR #2019
-    extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "${env_file}") || exit $?
-    list_items_into lan_zones "${lan} ${extra_lan}"
+    for key in IP_HTTP IP_HTTPS DNS_EXTRA_LAN_DOMAINS DNS_PRIVATE_REVERSE_ZONES; do
+        net["${key}"]=$(get_env_var "${key}" "${env_file}") || exit $?
+    done
+    net[DHCP_DOMAIN]=$(env_or_sot_default DHCP_DOMAIN "${env_file}") || exit $?
 
     printf "\n"
     print_upstream_block "Current configuration" "${old_servers}" "${old_zones}" "${old_unsigned}" "${old_reverse}"
@@ -11123,8 +11129,7 @@ cmd_configure_upstream_dns() {
     # Why: a zone of this stack is never forwarded
     # From: Issue #1683 | PR #2020
     prompt_dns_local_reverse_zones "${old_reverse}" "${dhcp_mode}"
-    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
-    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan_zones[*]}" "${reverse}" || exit $?
+    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" net || exit $?
     if [[ "${DNS_UPSTREAM_SERVERS}" = "${old_servers}" && "${DNS_UPSTREAM_ZONES}" = "${old_zones}" \
         && "${DNS_UPSTREAM_UNSIGNED_ZONES}" = "${old_unsigned}" \
         && "${DNS_LOCAL_REVERSE_ZONES}" = "${old_reverse}" ]]; then
@@ -12145,9 +12150,9 @@ cmd_install() {
     local existing_ui_user env_copy install_override rows key
     local start_now install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses
-    local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
+    local compose_version lan_default suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
-    local -a extra_entries lan_zones
+    local -a extra_entries
     # What: the answers, by the name of their .env key
     # Why: rules, overview and first .env read one place
     # From: Issue #1683 | PR #2044
@@ -12502,14 +12507,7 @@ cmd_install() {
     # Why: a router may answer the names of LAN devices
     # From: Issue #1918 | PR #1858
     print_step "External DNS server (optional)"
-    lan_zones=()
-    list_items_into lan_zones "${answer[DHCP_DOMAIN]} ${answer[DNS_EXTRA_LAN_DOMAINS]}"
-    # What: reverse zones answered here are local too
-    # Why: a zone of this stack is never forwarded
-    # From: Issue #1683 | PR #2020
-    reverse_names=""
-    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
-    prompt_dns_upstream "" "" "" "${answer[IP_HTTP]},${answer[IP_HTTPS]}" "${lan_zones[*]}" "${reverse_names}" || exit $?
+    prompt_dns_upstream "" "" "" answer || exit $?
     for key in DNS_LOCAL_REVERSE_ZONES "${DNS_UPSTREAM_KEYS[@]}"; do
         answer["${key}"]="${!key}"
     done
