@@ -12760,12 +12760,12 @@ cmd_install() {
     # Why: the answers of this install must be what runs
     # From: Issue #1683 | PR #2017
     ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}" write) || exit $?
+    begin_settings_change "${ENV_FILE}"
     # What: a copy of the settings this install replaces
     # Why: the way back; it has keys of the Admin UI
     # From: Issue #1683 | PR #2017
-    if [[ -f "${ENV_FILE}" ]]; then
+    if [[ -n "${SETTINGS_BEFORE}" ]]; then
         env_copy=$(kept_copy_name "${ENV_FILE}" install) || exit $?
-        begin_settings_change "${ENV_FILE}"
         SETTINGS_ADDED+=("${env_copy}")
         copy_with_attributes --content "${SETTINGS_BEFORE}" "${env_copy}" "Nothing was changed."
         print_ok "Previous settings kept in ${env_copy}"
@@ -12775,7 +12775,7 @@ cmd_install() {
         SETTINGS_OVERRIDE_COPY="${install_override}"
         print_warn "Moved the override ${ENV_FILE}${OVERRIDE_SUFFIX} to ${install_override}; this install writes ${ENV_FILE} alone."
     fi
-    ENV_FILE="${SETTINGS_NEW:-${ENV_FILE}}"
+    ENV_FILE="${SETTINGS_NEW}"
 
     # What: secrets and session time of the settings before
     # Why: new ones would lock out secondaries and sessions
@@ -12857,7 +12857,7 @@ cmd_install() {
     # From: Issue #1683 | PR #2044
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || SCRIPT_DIR=$(channel_active_link) || exit $?
     use_code_dir "${SCRIPT_DIR}"
-    ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
+    ENV_FILE="${SETTINGS_FILE}"
     # What: old settings are done; the .env stands
     # Why: up to here an abort goes back to the old settings
     # From: Issue #1683 | PR #2017
