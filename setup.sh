@@ -3196,15 +3196,21 @@ set_env_key() {
     set_env_assignment "${key}" "${value}" "${env_file}"
 }
 
-# What: stores $1=$2 in file $4, or drops it at default $3
+# What: row KEY=value, or only KEY at the default $3
 # Why: .env never repeats a default; a missing key means it
 # From: Issue #1683 | PR #2044
+env_row_unless_default() {
+    [[ "$2" = "$3" ]] && printf '%s\n' "$1" || printf '%s=%s\n' "$1" "$2"
+}
+
+# What: stores $1=$2 in file $4, or drops it at default $3
+# Why: env_keys_write takes a row without "=" as a removal
+# From: Issue #1683 | PR #2044
 set_env_key_unless_default() {
-    if [[ "$2" != "$3" ]]; then
-        set_env_key "$1" "$2" "$4" || exit $?
-    else
-        remove_env_key "$1" "$4" || exit $?
-    fi
+    local row
+    validate_env_value "$1" "$2"
+    row=$(env_row_unless_default "$1" "$2" "$3") || exit $?
+    env_keys_write "$4" "${row}"
 }
 
 # What: dies on a bad .env key or a line break in a value
@@ -12037,10 +12043,14 @@ render_initial_env() {
         if is_env_name "${key}"; then
             value="${_first["${key}"]:-}"
             validate_env_value "${key}" "${value}"
-            default="${value}"
-            [[ "${line}" != *\? || -z "${value}" ]] \
-                || default=$(prod_env_default "${key}" "${_first[LANCACHE_STATE_DIR]}") || exit $?
-            [[ "${line}" = *\? && "${value}" = "${default}" ]] && line="" || line="${key}=${value}"
+            if [[ "${line}" = *\? ]]; then
+                default=""
+                [[ -z "${value}" ]] || default=$(prod_env_default "${key}" "${_first[LANCACHE_STATE_DIR]}") || exit $?
+                line=$(env_row_unless_default "${key}" "${value}" "${default}") || exit $?
+                [[ "${line}" = *=* ]] || line=""
+            else
+                line="${key}=${value}"
+            fi
         fi
         printf '%s\n' "${line}"
     done << 'EOF'
