@@ -11105,10 +11105,14 @@ _dns_upstream_conf_round() {
 # Why: the operator compares the old and the new values
 # From: Issue #1683 | PR #2044
 print_upstream_block() {
-    local reverse=off
+    local reverse=off zones="" unsigned=""
     [[ "$5" != 1 ]] || reverse=on
-    print_values "$1" "DNS servers" "${2:-none (LanCache-NG resolves names itself)}" "Forwarded domains" "${3:-all}" \
-        "No DNSSEC" "${4:-none}" "Local PTR zones" "${reverse}"
+    # What: without a server these two rows are left out
+    # Why: "all" would read as if names were forwarded
+    # From: Issue #1683 | PR #2044
+    [[ -z "$2" ]] || zones="${3:-all}" unsigned="${4:-none}"
+    print_values "$1" "DNS servers" "${2:-none (LanCache-NG resolves names itself)}" "Forwarded domains" "${zones}" \
+        "No DNSSEC" "${unsigned}" "Local PTR zones" "${reverse}"
 }
 
 # What: shows and changes the upstream DNS of an install
