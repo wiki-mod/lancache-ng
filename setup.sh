@@ -12663,14 +12663,12 @@ cmd_install() {
     # What: shows the answers, asks to start
     # Why: nothing starts without the operator yes
     # From: Issue #1683 | PR #1858
-    local dhcp_text=disabled ntp_text=disabled dns_text="none — LanCache-NG resolves names itself" auth_text="disabled (explicitly allowed)"
+    local dhcp_text=disabled ntp_text=disabled auth_text="disabled (explicitly allowed)"
     local -a proxy_rows=()
     [[ "${answer[DHCP_MODE]}" != kea ]] \
         || dhcp_text="${answer[DHCP_SUBNET]} on ${answer[DHCP_PROXY_INTERFACE]} (Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]})"
     [[ "${answer[NTP_ENABLED]}" != 1 ]] || ntp_text="enabled (configure upstream servers from the Admin UI)"
     [[ "${answer[AUTO_UPDATE_ENABLED]}" = 1 ]] || auto_update_text="disabled — manual: ./setup.sh update"
-    [[ -z "${answer[DNS_UPSTREAM_SERVERS]}" ]] \
-        || dns_text="${answer[DNS_UPSTREAM_SERVERS]} (domains: ${answer[DNS_UPSTREAM_ZONES]:-all}; no DNSSEC: ${answer[DNS_UPSTREAM_UNSIGNED_ZONES]:-none})"
     [[ -z "${answer[UI_AUTH_USER]}" ]] || auth_text="enabled (user: ${answer[UI_AUTH_USER]})"
     [[ "${answer[DHCP_MODE]}" != dnsmasq-proxy ]] || proxy_rows=(
         "DHCP proxy subnet start" "${answer[DHCP_SUBNET_START]:-LAN of ${answer[IP_HTTP]}}"
@@ -12689,7 +12687,9 @@ cmd_install() {
         "Cache" "${answer[CACHE_DIR]}" "Cache size" "${answer[CACHE_MAX_GB]} GiB" "Cache RAM" "${answer[CACHE_MEM_MB]} MB" \
         "DHCP mode" "${answer[DHCP_MODE]}" "DHCP server" "${dhcp_text}" "${proxy_rows[@]}" "LanCache-NG-NTP" "${ntp_text}" \
         "Central logging" "on for every service; switch each in the Admin UI (Logs)" "Scheduled updates" "${auto_update_text}" \
-        "External DNS" "${dns_text}" "Admin-UI auth" "${auth_text}"
+        "Admin-UI auth" "${auth_text}"
+    print_upstream_block "External DNS" "${answer[DNS_UPSTREAM_SERVERS]}" "${answer[DNS_UPSTREAM_ZONES]}" \
+        "${answer[DNS_UPSTREAM_UNSIGNED_ZONES]}" "${answer[DNS_LOCAL_REVERSE_ZONES]}"
 
     # What: "Start now?" asks like every yes/no question
     # Why: y, yes, n and no count; a typo asks again
