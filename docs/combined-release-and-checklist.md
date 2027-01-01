@@ -823,7 +823,8 @@ release, once with the same channel and once with another one:
   `.env` are unchanged;
 - `update` of a v0.4.0 stack with `LANCACHE_IMAGE_TAG=v0.4.0` in its settings:
   exit 1, the message names that key, and the stack of v0.4.0 is healthy with
-  the same settings;
+  the same settings. With the value that the message names, the next `update`
+  ends with exit 0;
 - `curl … | sudo LANCACHE_IMAGE_TAG=v0.4.0 bash -s -- install` on a new host: it
   ends, and the code and the images are those of v0.4.0.
 
