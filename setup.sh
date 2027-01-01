@@ -2074,7 +2074,8 @@ is_offered_channel() {
     if reason=$(row_value "$1" ' ' "${retired}"); then
         reason="no longer supported (${reason})"
     fi
-    printf "'%s' is %s; use one of: %s\n" "$1" "${reason:-not offered}" "${selectable//$'\n'//}"
+    selectable=$(lines_joined / "${selectable}") || exit $?
+    printf "'%s' is %s; use one of: %s\n" "$1" "${reason:-not offered}" "${selectable}"
     return 1
 }
 
@@ -6299,7 +6300,8 @@ lancache_release_archive_tag_or_empty() {
         while IFS= read -r line; do
             is_release_tag "${line}" && tag+="${tag:+ }${line}"
         done <<< "${tags}"
-        [[ -n "${tag}" || -z "${tags}" ]] || die "Invalid release tag from git checkout: ${tags//$'\n'/ }"
+        tags=$(lines_joined ' ' "${tags}") || exit $?
+        [[ -n "${tag}" || -z "${tags}" ]] || die "Invalid release tag from git checkout: ${tags}"
         [[ "${tag}" != *" "* ]] || die "Several release tags point at HEAD: ${tag}"
     elif is_release_tag "${LANCACHE_ARCHIVE_REF}"; then
         # What: the tag git wrote into this source archive
