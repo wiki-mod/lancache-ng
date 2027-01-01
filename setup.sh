@@ -3998,7 +3998,7 @@ enable_stack_units() {
 # Why: a stack set up but not started must run after a boot
 # From: Issue #1683 | PR #2044
 start_stack_later() {
-    local install_dir="$1" env_file="$2" auto_update=0 unit command
+    local install_dir="$1" env_file="$2" unit command
     local -a units=("${STACK_UNITS[@]}")
     if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
         command=$(stack_start_command "${install_dir}" "${SCRIPT_DIR}/setup.sh") || exit $?
@@ -4006,11 +4006,8 @@ start_stack_later() {
         return 0
     fi
     enable_stack_units
-    auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
-    if [[ "${auto_update}" = 1 ]]; then
-        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
-        units+=("${AUTO_UPDATE_TIMER_UNIT}")
-    fi
+    reconcile_auto_update_timer_state "${env_file}" enable
+    ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" || units+=("${AUTO_UPDATE_TIMER_UNIT}")
     printf "\n  Not started. Start later with:\n"
     for unit in "${units[@]}"; do
         command=$(host_unit_command "${unit}" start) || exit $?
@@ -10099,8 +10096,8 @@ adopt_old_env_value() {
     set_env_key "$1" "$2" "$3"
 }
 
-# What: syncs auto-update timer with AUTO_UPDATE_ENABLED
-# Why: the .env value is the source of truth
+# What: syncs the auto-update timer with .env $1; $2: for on
+# Why: the .env decides; "enable" alone waits for the boot
 # From: Issue #1683 | PR #1858
 reconcile_auto_update_timer_state() {
     local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}" unit_name action=off
@@ -10110,7 +10107,7 @@ reconcile_auto_update_timer_state() {
         return 0
     fi
     desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
-    [[ "${desired}" != 1 ]] || action=on
+    [[ "${desired}" != 1 ]] || action="${2:-on}"
     host_unit_action "${unit}" "${action}"
 }
 
