@@ -395,13 +395,6 @@ print_title_box() {
     printf '%s╚%s╝%s\n\n' "${BOLD}" "${rule}" "${RESET}"
 }
 
-# What: prints a bold line "$1:" above a block
-# Why: a block must be found in a long output
-# From: Issue #1683 | PR #2044
-print_heading() {
-    printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
-}
-
 # What: title $1, then lines "name: value"; empty ones not
 # Why: values must line up, however long the names are
 # From: Issue #1683 | PR #2044
@@ -411,7 +404,7 @@ print_values() {
     for (( i = 0; i < ${#pairs[@]}; i += 2 )); do
         [[ -z "${pairs[i + 1]}" || "${#pairs[i]}" -le "${width}" ]] || width=${#pairs[i]}
     done
-    [[ -z "$1" ]] || print_heading "$1"
+    [[ -z "$1" ]] || printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
     for (( i = 0; i < ${#pairs[@]}; i += 2 )); do
         [[ -z "${pairs[i + 1]}" ]] || printf '    %-*s  %s\n' "$((width + 1))" "${pairs[i]}:" "${pairs[i + 1]}"
     done
@@ -998,13 +991,6 @@ uint_in_range() {
     n="${value#"${value%%[!0]*}"}"
     n="${n:-0}"
     (( ${#n} <= ${#max} )) && (( 10#${n} >= min && 10#${n} <= 10#${max} ))
-}
-
-# What: true for integers above zero, base-10 forced
-# Why: ask_checked takes a check with one argument
-# From: Issue #1683 | PR #1858
-is_positive_integer() {
-    uint_in_range "${1:-}" 1
 }
 
 # What: true for a number inside the SOT bounds of key $2
@@ -2801,7 +2787,7 @@ stack_compose_owns_name() {
         *) ;;
     esac
     ! list_has "${name}" "${STACK_COMPOSE_UNSET_NAMES[@]}" || return 0
-    keys=$(prod_state_keys) || exit $?
+    keys=$(sot_list_keys state_dir_keys) || exit $?
     list_has "${name}" "${keys}"
 }
 
@@ -3228,7 +3214,7 @@ die_if_env_local_sets() {
 set_env_key() {
     local key="$1" value="$2" env_file="$3"
     validate_env_value "${key}" "${value}"
-    set_env_assignment "${key}" "${value}" "${env_file}"
+    env_keys_write "${env_file}" "${key}=${value}"
 }
 
 # What: row KEY=value, or only KEY at the default $3
@@ -3263,13 +3249,6 @@ validate_env_assignment() {
         || die "${key} does not read back as one .env value and cannot be copied into .env."
 }
 
-# What: writes KEY=raw value: one line stays for the key
-# Why: raw values may contain ${VAR} interpolation
-# From: Issue #1683 | PR #1858
-set_env_assignment() {
-    env_keys_write "$3" "$1=$2"
-}
-
 # What: fills an absent or empty key from $4 or key $5
 # Why: an update fills gaps, never a value the user set
 # From: Issue #1683 | PR #1858
@@ -3298,7 +3277,7 @@ env_key_fill() {
     if [[ "${when}" = empty ]]; then
         existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
         if [[ -n "${existing}" ]]; then
-            set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
+            env_keys_write "${env_file}" "${key}=${existing}" || return $?
             return 0
         fi
     fi
@@ -3308,13 +3287,13 @@ env_key_fill() {
         # From: Issue #1683 | PR #1858
         existing=$(env_raw_assignments "${source}" "${env_file}" nonempty only) || exit $?
         if [[ -n "${existing}" ]]; then
-            set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
+            env_keys_write "${env_file}" "${key}=${existing}" || return $?
         elif [[ -n "${value}" ]] || env_raw_assignments "${key}" "${env_file}" exists only; then
             set_env_key "${key}" "${value}" "${env_file}" || return $?
         fi
         return 0
     fi
-    set_env_assignment "${key}" "${value}" "${env_file}"
+    env_keys_write "${env_file}" "${key}=${value}"
 }
 
 # What: renamed .env keys: add, move or warn
@@ -3333,7 +3312,7 @@ env_key_or_old_name() {
             continue
         fi
         env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}" || return $?
-        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}" || return $?
+        [[ "${mode}" = add ]] || env_keys_write "${env_file}" "${pair#*:}" || return $?
     done
 }
 
@@ -3414,26 +3393,19 @@ set_optional_env_path_override_if_needed() {
             env_keys_write "${env_file}" "${row}" || return $?
             return 0
         elif [[ "${existing_assignment}" == *'$'* ]] || is_absolute_path "${existing_assignment}"; then
-            set_env_assignment "${key}" "${existing_assignment}" "${env_file}" || return $?
+            env_keys_write "${env_file}" "${key}=${existing_assignment}" || return $?
             return 0
         fi
         # What: a broken value (e.g. 50) is dropped as unset
         # Why: compose reads a bare word as a volume
         # From: Issue #1683 | PR #1858
-        remove_env_key "${key}" "${env_file}" || return $?
+        env_keys_write "${env_file}" "${key}" || return $?
     fi
 
     # What: leaves optional keys absent at the derived root
     # Why: a later LANCACHE_STATE_DIR change still applies
     # From: Issue #1683 | PR #1858
     set_env_key_unless_default "${key}" "${desired_path}" "${derived_path}" "${env_file}"
-}
-
-# What: deletes every assignment of the key
-# Why: retired keys must not linger in .env
-# From: Issue #1683 | PR #1858
-remove_env_key() {
-    env_keys_write "$2" "$1"
 }
 
 # What: drops a set number that its rule refuses
@@ -3444,7 +3416,7 @@ drop_invalid_number() {
     local -A number=()
     number["$1"]=$(get_env_var "$1" "$2" last only) || exit $?
     [[ -n "${number["$1"]}" ]] && ! setting_passes number "$1" why || return 0
-    remove_env_key "$1" "$2" || exit $?
+    env_keys_write "$2" "$1" || exit $?
     print_warn "$1: ${why}; removed, the build-manifest.yml default applies"
 }
 
@@ -3790,13 +3762,6 @@ sot_list_keys() {
     local rows
     rows=$(lancache_sot_list "$1" runtime) || exit $?
     awk '{ print $1 }' <<< "${rows}"
-}
-
-# What: the .env keys of the state dirs, from the SOT
-# Why: a new state dir needs no second list here
-# From: Issue #1683 | PR #2044
-prod_state_keys() {
-    sot_list_keys state_dir_keys
 }
 
 # What: a state key's dir: its value, else root/subdir
@@ -4656,14 +4621,14 @@ ensure_ui_password_hash() {
     if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}"; then
         password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
         set_ui_password_hash "${env_file}" "${password}" || exit $?
-        remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+        env_keys_write "${env_file}" UI_AUTH_PASSWORD || exit $?
         print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
         return 0
     fi
     # What: drops an empty or placeholder plaintext key
     # Why: only the hash is kept; the key must not linger
     # From: Issue #1683 | PR #1912
-    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+    env_keys_write "${env_file}" UI_AUTH_PASSWORD || exit $?
     ui_password_missing "${env_file}" || missing=$?
     [[ "${missing}" != 2 ]] \
         || print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
@@ -4705,7 +4670,7 @@ ui_password_missing() {
 prod_env_default() {
     local list
     if [[ -n "${2:-}" ]]; then
-        list=$(prod_state_keys) || exit $?
+        list=$(sot_list_keys state_dir_keys) || exit $?
         if list_has "$1" "${list}"; then
             prod_state_dir_for_key "$1" "" "$2"
             return
@@ -4815,7 +4780,7 @@ sot_compose_env() {
     done
     [[ -n "${dir}" ]] || die "No file of the SOT HOST_MACHINE_ID_SOURCES exists: ${value}."
     printf 'SOT_HOST_MACHINE_ID_SOURCE=%s\n' "${dir}"
-    keys=$(prod_state_keys) || exit $?
+    keys=$(sot_list_keys state_dir_keys) || exit $?
     list_items_into words "${keys}"
     for key in "${words[@]}"; do
         dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state}") || exit $?
@@ -4860,7 +4825,7 @@ adopt_moved_config_prod_keys() {
         local_env="${repo_root}/${LEGACY_SETTINGS_DIR}/${svc}${LEGACY_LOCAL_SUFFIX}"
         env_raw_assignments "${key}" "${local_env}" exists only || continue
         if [[ "${step}" = drop ]]; then
-            remove_env_key "${key}" "${local_env}" || exit $?
+            env_keys_write "${local_env}" "${key}" || exit $?
             print_ok "Moved ${key} from ${local_env##*/} into ${env_file##*/}${target:+ as ${target}}"
             continue
         fi
@@ -4958,7 +4923,7 @@ adopt_config_prod_edits() {
                 head_raw=$(env_raw_assignments "${key}" /dev/stdin last <<< "${head}") \
                     || die "Cannot read ${key} from HEAD:${rel} (exit $?)."
                 if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
-                    set_env_assignment "${key}" "${raw}" "${local_env}" || exit $?
+                    env_keys_write "${local_env}" "${key}=${raw}" || exit $?
                     moved+="${moved:+, }${key}"
                 fi
             done <<< "${keys}"
@@ -5042,7 +5007,7 @@ cache_size_gb_from_env() {
         *) ;;
     esac
     number="${size%[gmk]}"
-    is_positive_integer "${number}" || return 1
+    uint_in_range "${number}" 1 || return 1
     (( 10#${number} % per_gb == 0 )) || return 1
     printf '%s\n' "$(( 10#${number} / per_gb ))"
 }
@@ -5718,7 +5683,7 @@ checkout_head_tags() {
 # From: Issue #1683 | PR #2044
 checkout_is_code_of_tag() {
     local head names wanted
-    head=$(checkout_head "$1") || exit $?
+    head=$(commit_of_ref "$1" HEAD) || exit $?
     names=$(checkout_head_tags "$1") || exit $?
     wanted=$(lancache_channel_code_ref "" "$2") || exit $?
     list_has "${wanted}" "${head}"$'\n'"${names}"
@@ -5894,33 +5859,24 @@ sot_values_at() {
         || die "Failed to read $1 from ${LANCACHE_SOT}."
 }
 
-# What: prints the scalar or the list items of a SOT key
+# What: one value of KEY in a named SOT block
 # Why: a missing key stops the run; no silent default
-# From: Issue #1683 | PR #2044
-lancache_sot_read() {
-    local kind="$1" key="$2" block="$3" at value
-    at="${block}.${key}"
-    [[ "${kind}" != list ]] || at+="[]"
+# From: Issue #1683 | PR #1858
+lancache_sot_value() {
+    local at="$2.$1" value
     value=$(sot_values_at "${at}") || exit $?
     # What: a tab marks rows of a mapping, not one value
     # Why: a caller must not take a subtree for its value
     # From: Issue #1683 | PR #2044
-    [[ -n "${value}" && "${value}" != *$'\t'* ]] || die "${LANCACHE_SOT} defines no ${block}.${key} ${kind}."
+    [[ -n "${value}" && "${value}" != *$'\t'* ]] || die "${LANCACHE_SOT} defines no ${at}."
     printf '%s\n' "${value}"
-}
-
-# What: one value of KEY in a named SOT block
-# Why: setup.sh reads product values, never copies them
-# From: Issue #1683 | PR #1858
-lancache_sot_value() {
-    lancache_sot_read value "$1" "$2"
 }
 
 # What: the entries of one SOT block list, one per line
 # Why: the installer reads lists too; yq is not on a host
 # From: Issue #1683 | PR #1912
 lancache_sot_list() {
-    lancache_sot_read list "$1" "$2"
+    lancache_sot_value "$1[]" "$2"
 }
 
 # What: host directory of Docker volume $1
@@ -6012,7 +5968,8 @@ lancache_channel_ref_pass() {
     local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest digest_rc
     local release testing other
     release=$(lancache_release_rows release) || exit $?
-    testing=$(lancache_testing_channel) || exit $?
+    testing=$(lancache_other_channels) || exit $?
+    testing="${testing%%$'\n'*}"
     # What: another channel than the one that lacks it
     # Why: the hint must not name the same channel again
     # From: Issue #1683 | PR #2044
@@ -6474,7 +6431,7 @@ migrate_env_for_update() (
     # Why: the channel picks the images from here on
     # From: Issue #1683 | PR #1997
     if is_short_commit_tag "${existing_image_tag}"; then
-        remove_env_key LANCACHE_IMAGE_TAG "${env_file}" || exit $?
+        env_keys_write "${env_file}" LANCACHE_IMAGE_TAG || exit $?
         print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=${existing_image_tag}; the channel picks the images."
         existing_image_tag=""
     fi
@@ -6580,7 +6537,7 @@ migrate_env_for_update() (
     # What: derives state dirs from the legacy root
     # Why: an old install keeps its data where it is
     # From: Issue #1683 | PR #1858
-    state_keys=$(prod_state_keys) || exit $?
+    state_keys=$(sot_list_keys state_dir_keys) || exit $?
     while IFS= read -r state_key; do
         state_sub=$(prod_state_subdir "${state_key}") || exit $?
         state_default=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}" plain) || exit $?
@@ -6675,7 +6632,7 @@ migrate_env_for_update() (
     # What: drops the 1.x Kea switch after it was read
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
-    remove_env_key DHCP_ENABLED "${env_file}" || exit $?
+    env_keys_write "${env_file}" DHCP_ENABLED || exit $?
     # What: the checks see what compose sees
     # Why: .env.local may hold the mode or an address
     # From: Issue #1683 | PR #2044
@@ -6846,7 +6803,7 @@ backup_manifest() {
     # What: every compose state dir but cache and logs
     # Why: cache: full mode only; logs are no rollback state
     # From: Issue #1683 | PR #1858
-    keys=$(prod_state_keys) || exit $?
+    keys=$(sot_list_keys state_dir_keys) || exit $?
     while IFS= read -r key; do
         case "${mode}:${key}" in
             full:CACHE_DIR) ;;
@@ -6972,13 +6929,6 @@ stack_container_ids() {
     stack_compose "$1" "$2" ps "${@:3}" -q || die "Failed to list the containers of $1${3:+ (${*:3})} (exit $?)."
 }
 
-# What: stops stack $1 with env $2; $3 ends the error text
-# Why: a stack that still runs must never count as stopped
-# From: Issue #1683 | PR #2044
-stop_stack() {
-    stack_compose "$1" "$2" stop || die "Failed to stop the stack in $1 (exit $?)${3:-}."
-}
-
 # What: notes whether the stack ran, then stops it
 # Why: files of a running stack can be torn mid-copy
 # From: Issue #1683 | PR #1858
@@ -7019,7 +6969,8 @@ stop_stack_noting_state() {
     [[ -z "${running}" ]] || stack_was_running=1
     stack_stopped=1
     print_step "Stopping stack for consistent backup/restore"
-    stop_stack "${install_dir}" "${env_file}" "; nothing was copied"
+    stack_compose "${install_dir}" "${env_file}" stop \
+        || die "Failed to stop the stack in ${install_dir} (exit $?); nothing was copied."
 }
 
 # What: runs docker compose config as a dry-run check
@@ -8671,15 +8622,6 @@ rollback_aborted() {
     return "$1"
 }
 
-# What: starts the Admin UI with the .env as it is now
-# Why: it reads the .env at start; up -d alone may keep it
-# From: Issue #1683 | PR #2044
-start_admin_ui() {
-    local ui_svc
-    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
-    stack_up "$1" "$2" -d --force-recreate "${ui_svc}"
-}
-
 # What: UI first, then the rest, check $2; else way back
 # Why: the ui writes the configs the others wait for
 # From: Issue #1683 | PR #2020
@@ -8688,6 +8630,9 @@ apply_stack_update_ordered() {
     local -a all_services=("${_UPDATE_SERVICES[@]}") other_services
     local svc wait_services wait_ui ui_svc has_ui=0 start=${SECONDS} spare=0
 
+    # What: the Admin UI is made anew on every change
+    # Why: it reads the .env at start; up -d may keep it
+    # From: Issue #1683 | PR #2044
     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
     wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
     wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
@@ -8716,7 +8661,7 @@ apply_stack_update_ordered() {
     # From: Issue #1683 | PR #2020
     if { [[ "${has_ui}" = 0 ]] || {
             stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
-                start_admin_ui "${install_dir}" "${_UPDATE_ENV_FILE}" \
+                stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --force-recreate "${ui_svc}" \
             && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
                 wait_for_stack_health "${wait_ui}" "${ui_svc}"; }; } \
         && spare=$((wait_ui - SECONDS + start)) \
@@ -8794,13 +8739,6 @@ checkout_own_branch() {
 # From: Issue #1683 | PR #2044
 commit_of_ref() {
     git -C "$1" rev-parse --verify "$2^{commit}" || die "Failed to read $2 of $1 (exit $?)."
-}
-
-# What: the commit a checkout stands on
-# Why: a move compares the commit before and after it
-# From: Issue #1683 | PR #2017
-checkout_head() {
-    commit_of_ref "$1" HEAD
 }
 
 # What: the code ref a checkout moves to; empty = stays
@@ -8992,7 +8930,7 @@ has_local_source() {
 # From: Issue #1683 | PR #2017
 code_version() {
     local sum
-    [[ ! -e "$1/.git" ]] || { checkout_head "$1"; return; }
+    [[ ! -e "$1/.git" ]] || { commit_of_ref "$1" HEAD; return; }
     sum=$(sha256sum "$1/setup.sh") || die "Failed to read $1/setup.sh (exit $?)."
     printf 'archive %s\n' "${sum%% *}"
 }
@@ -9013,7 +8951,7 @@ require_local_source_fits() {
     changes=$(git_tracked_changes "${SCRIPT_DIR}") || exit $?
     [[ -z "${changes}" ]] \
         || die "The checkout ${SCRIPT_DIR} has changes that are not committed; commit them, so the install holds them too. Nothing was changed."$'\n'"${changes}"
-    head=$(checkout_head "${SCRIPT_DIR}") || exit $?
+    head=$(commit_of_ref "${SCRIPT_DIR}" HEAD) || exit $?
     if [[ "${kind}" = fixed ]]; then
         checkout_is_code_of_tag "${SCRIPT_DIR}" "${tag}" \
             || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
@@ -9084,7 +9022,7 @@ channel_code_checkout() {
     else
         target=$(code_ref_wanted "${channel}" "${tag}") || exit $?
         if [[ -e "${dir}/.git" ]]; then
-            CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+            CHANNEL_CODE_OLD=$(commit_of_ref "${dir}" HEAD) || exit $?
             CHANNEL_CODE_BRANCH=$(checkout_branch_name "${dir}") || exit $?
         fi
         print_step "Code of channel ${channel} in ${dir} (${target})"
@@ -9163,7 +9101,7 @@ settings_checksum() {
 older_code_exit() {
     local dir="${CHANNEL_CODE_DIR}" settings commit
     settings=$(settings_checksum "${dir}") || return 1
-    commit=$(checkout_head "${dir}") || return 1
+    commit=$(commit_of_ref "${dir}" HEAD) || return 1
     if [[ "$1" != 0 && "${settings}" = "${OLDER_CODE_SETTINGS}" ]]; then
         # What: nothing was installed: current as it was
         # Why: the units of the stack that runs follow it
@@ -9280,7 +9218,7 @@ adopt_v03_settings() {
     # From: Issue #1683 | PR #2044
     value=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}" last only) || exit $?
     if is_fixed_image_tag "${value}"; then
-        remove_env_key LANCACHE_IMAGE_TAG "${env_file}" || exit $?
+        env_keys_write "${env_file}" LANCACHE_IMAGE_TAG || exit $?
         print_warn "Dropped the image tag ${value} of the v0.3 stack; the channel picks the images."
     fi
     env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${old_dir}" || exit $?
@@ -9372,7 +9310,7 @@ retire_v03_stack() {
 switch_channel_dir_and_resume() {
     local install_dir="$1" repo_dir="$2" channel="$3" target="$4" dir old=""
     dir=$(channel_code_dir "${channel}") || exit $?
-    [[ ! -e "${dir}/.git" ]] || old=$(checkout_head "${dir}") || exit $?
+    [[ ! -e "${dir}/.git" ]] || old=$(commit_of_ref "${dir}" HEAD) || exit $?
     print_step "Moving the stack to ${dir} (channel ${channel})"
     # What: old copies of the stack files leave first
     # Why: the running stack owns them; a copy is redone
@@ -9468,7 +9406,7 @@ update_code_plan() {
     fi
     pin_channel_stack "${_plan_repo}" "${_plan_target}" "${_UPDATE_ENV_FILE}"
     commit=$(channel_ref_commit "${_plan_repo}" "${_plan_target}") || exit $?
-    head=$(checkout_head "${_plan_repo}") || exit $?
+    head=$(commit_of_ref "${_plan_repo}" HEAD) || exit $?
     if [[ "${commit}" = "${head}" ]]; then
         # What: that code is there; its setup.sh goes on
         # Why: only it checks new settings with its compose
@@ -9526,10 +9464,10 @@ update_repo_and_resume() {
         *) ;;
     esac
     branch=$(checkout_branch_name "${repo_dir}") || exit $?
-    old=$(checkout_head "${repo_dir}") || exit $?
+    old=$(commit_of_ref "${repo_dir}" HEAD) || exit $?
     print_step "Updating repo to ${target} (channel ${channel})"
     sync_repo_to_code_ref "${repo_dir}" "${target}" "" "${_UPDATE_TESTED_COMMIT}"
-    new=$(checkout_head "${repo_dir}") || exit $?
+    new=$(commit_of_ref "${repo_dir}" HEAD) || exit $?
     if [[ "${new}" = "${old}" ]]; then
         print_ok "Repository already at ${new}"
         return 0
@@ -10124,15 +10062,6 @@ lancache_other_channels() {
     awk -v r="${release}" '$0 != r' <<< "${channels}"
 }
 
-# What: the first SOT channel besides the release channel
-# Why: the hint of a missing image names it
-# From: Issue #1683 | PR #2017
-lancache_testing_channel() {
-    local others
-    others=$(lancache_other_channels) || exit $?
-    printf '%s\n' "${others%%$'\n'*}"
-}
-
 # What: channels the wizard offers, release channel last
 # Why: only SOT channel names; former names never show
 # From: Issue #1683 | PR #1858
@@ -10387,13 +10316,6 @@ sot_dir_below() {
     printf '%s\n' "${dir#"${base}"/}"
 }
 
-# What: every secret env key setup.sh makes and redacts
-# Why: one list; generation refuses a key not on it
-# From: Issue #762 | PR #1858
-managed_secret_env_keys() {
-    sot_list_keys managed_secrets
-}
-
 # What: "KEY generator" rows of one owner, or a key's kind
 # Why: only the SOT says which generator a secret needs
 # From: Issue #1683 | PR #1912
@@ -10408,7 +10330,7 @@ managed_secret_rows() {
 # From: Issue #762 | PR #2017
 env_key_is_secret() {
     local key="$1" managed
-    managed=$(managed_secret_env_keys) || exit $?
+    managed=$(sot_list_keys managed_secrets) || exit $?
     list_has "${key}" "${managed}" && return 0
     # What: a key naming a property of a secret is plain
     # Why: redacting a value like "none" garbles the bundle
@@ -10425,7 +10347,7 @@ logbundle_collect_secret_values() {
     local -A key_set=()
     local key env_file value keys i _ENV_P_FILE_ONLY=1
 
-    keys=$(managed_secret_env_keys) || exit $?
+    keys=$(sot_list_keys managed_secrets) || exit $?
     while IFS= read -r key; do
         [[ -n "${key}" ]] && key_set["${key}"]=1
     done <<< "${keys}"
@@ -10821,7 +10743,11 @@ cmd_reset_to_last_known_good_config() {
                 printf '  %s\n' "${entries//$'\n'/$'\n'  }"
                 die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). See: ./setup.sh reset-to-last-known-good-config --help"
             fi
-            zone=$(canonical_dns_zone "${zone}") || exit $?
+            # What: the ui lists a zone with a final dot
+            # Why: dns_name_normalized cuts that dot off
+            # From: Issue #1683 | PR #1858
+            zone=$(dns_name_normalized "${zone}") || exit $?
+            zone+=.
             what="the zone ${zone}" run=("${ui_svc}" lancache-ui zone-rollback "${zone}")
             entries=$(json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "${body}" --arg zone "${zone}") \
                 || die "${unread}: ${body}"
@@ -10941,15 +10867,6 @@ choose_snapshot() {
         return 0
     fi
     list_has "${_snapshot_ref}" "${entries[@]%% *}" || die "Snapshot '${_snapshot_ref}' of ${what} not found."
-}
-
-# What: zone as the ui lists it: lower case, final dot
-# Why: dns_name_normalized owns case; the dot is the ui's
-# From: Issue #1683 | PR #1858
-canonical_dns_zone() {
-    local normalized_zone
-    normalized_zone=$(dns_name_normalized "$1") || exit $?
-    printf '%s.\n' "${normalized_zone}"
 }
 
 # What: asks $2 unless --yes was given ($1); no ends the run
