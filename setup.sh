@@ -10598,9 +10598,8 @@ logbundle_host_path_listing() {
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
 cmd_create_logs_for_issue() (
-    local install_dir env_file state_dir dest_root dest
+    local install_dir env_file dest_root dest
     open_stack install_dir env_file "${1:-}" noenv
-    state_dir=$(install_state_root "${install_dir}" "${env_file}") || exit $?
     dest_root=$(realpath -m "${OPT["--dest"]:-${BACKUP_ROOT}}") || exit $?
 
     local -a env_files
@@ -10711,7 +10710,7 @@ cmd_create_logs_for_issue() (
     # Why: pre-v0.3.0 dev stacks use a named volume
     # From: Issue #1683 | PR #1858
     local kea_dir
-    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") || exit $?
+    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}") || exit $?
     snap_dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
     if [[ -d "${kea_dir}" ]]; then
         logbundle_host_path_listing "${secrets_file}" "${kea_dir}/${snap_dir}" "${dest}/known-good-snapshots/kea.txt"
