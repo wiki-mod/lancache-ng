@@ -1982,15 +1982,14 @@ confirm_flag() {
     ! confirm "$2" "${_default}" || _confirm_flag_ref=1
 }
 
-# What: true if channel $1 is not the default channel
+# What: true if channel $1 is not the release channel
 # Why: every other channel holds untested daily builds
 # From: Issue #1683 | PR #1858
 is_experimental_channel() {
-    local default asked
-    default=$(lancache_sot_value install_channel release) || exit $?
-    default=$(lancache_stack_pointer_channel_for "${default}") || exit $?
+    local release asked
+    release=$(lancache_release_rows release) || exit $?
     asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
-    [[ "${asked}" != "${default}" ]]
+    [[ "${asked}" != "${release}" ]]
 }
 
 # What: warns that channel $1 holds untested builds
