@@ -4366,12 +4366,13 @@ physical_dir() {
     { cd -- "$1" && pwd -P; } || die "Cannot resolve the directory $1 (exit $?)."
 }
 
-# What: repo root two levels above a deploy/prod dir
+# What: repo root of a deploy/prod dir, links resolved
 # Why: compose mounts repo files through ../../
 # From: Issue #1683 | PR #1858
 deploy_prod_repo_root() {
-    local install_dir="$1"
-    realpath -m "${install_dir}/../.."
+    local dir
+    dir=$(realpath -m -- "$1") || exit $?
+    printf '%s\n' "${dir%/"${PROD_STACK_REL}"}"
 }
 
 # What: the checkout whose old files an update takes over
