@@ -827,8 +827,8 @@ run_command() {
 read_command_args() {
     local max="$3" word
     local -a flags=() values=()
-    read -ra flags <<< "$1" || exit $?
-    read -ra values <<< "$2" || exit $?
+    list_items_into flags "$1"
+    list_items_into values "$2"
     shift 3
     while (( $# > 0 )); do
         word="$1"
@@ -5567,7 +5567,8 @@ validate_lancache_image_tag() {
 # Why: a host has no yq to read the nested channels
 # From: Issue #1683 | PR #1858
 lancache_release_rows() {
-    local kind="$1" sot="${LANCACHE_SOT}" rows counts n_channel n_release
+    local kind="$1" sot="${LANCACHE_SOT}" rows counts n_channel n_release key channel list name
+    local -a names=()
     rows=$(sot_values_at release) || exit $?
     rows=$(awk -F'\t' '
         { n = split($1, p, ".") }
@@ -5576,10 +5577,7 @@ lancache_release_rows() {
             if (p[3] == "release_tags" && $2 == "true") print "release", p[2]
             if (p[3] == "ref") print "ref", p[2], $2
             if (p[3] == "source_ref") print "source", p[2], $2
-            if (p[3] == "former_names") {
-                m = split($2, list, " ")
-                for (i = 1; i <= m; i++) print "former", list[i], p[2]
-            }
+            if (p[3] == "former_names") print "formers", p[2], $2
         }
         n == 2 && p[1] == "retired_channels" { print "retired", p[2], $2 }' <<< "${rows}") \
         || die "Failed to read the release block of ${sot}."
@@ -5588,6 +5586,14 @@ lancache_release_rows() {
     read -r n_channel n_release <<< "${counts}" || return $?
     [[ "${n_channel}" -ge 1 && "${n_release}" -eq 1 ]] \
         || die "${sot} needs release channels and one release_tags channel."
+    # What: one row per former name: name, channel
+    # Why: the SOT keeps all names of a channel in one list
+    # From: Issue #1683 | PR #2044
+    while read -r key channel list; do
+        [[ "${key}" = formers ]] || continue
+        list_items_into names "${list}"
+        for name in "${names[@]}"; do rows+=$'\n'"former ${name} ${channel}"; done
+    done <<< "${rows}"
     awk -v k="${kind}" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "${rows}"
 }
 
@@ -8209,8 +8215,8 @@ service_published_ips() {
 # From: Issue #1683 | PR #2044
 _probe_ips_into() {
     local -n _pi_ref="$1"
-    local label="$2" svc="$3"
-    _pi_ref=""
+    local label="$2" svc="$3" list
+    _pi_ref=()
     if ! list_has "${svc}" "${stack_svcs[@]}"; then
         print_skip "${label} probe: ${svc} is not part of this check"
         return 0
@@ -8219,8 +8225,9 @@ _probe_ips_into() {
         print_skip "${label} probe: ${svc} is in SERVICES_STOPPED"
         return 0
     fi
-    _pi_ref=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${svc}" "$4" "$5") || return 1
-    [[ -n "${_pi_ref}" ]] \
+    list=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${svc}" "$4" "$5") || return 1
+    list_items_into _pi_ref "${list}"
+    (( ${#_pi_ref[@]} > 0 )) \
         || { print_error "Functional check failed: ${svc} publishes port $5 on no host IP"; return 1; }
 }
 
@@ -8228,7 +8235,8 @@ _probe_ips_into() {
 # Why: healthy alone does not prove a real answer
 # From: Issue #1683 | PR #1858
 verify_stack_functional_health() {
-    local test_fqdn resolved proxy_svc dns_svc port ips ip
+    local test_fqdn resolved proxy_svc dns_svc port ip
+    local -a ips=()
     local -a probe=() stack_svcs=()
 
     # What: only services that should run are probed
@@ -8251,7 +8259,7 @@ verify_stack_functional_health() {
 
     port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
     _probe_ips_into ips Proxy "${proxy_svc}" tcp "${port}" || return 1
-    for ip in ${ips}; do
+    for ip in "${ips[@]}"; do
         _verify_healthz_endpoint "${proxy_svc}" "${ip}" || return 1
     done
 
@@ -8261,12 +8269,12 @@ verify_stack_functional_health() {
     test_fqdn=$(prod_env_default SETUP_DNS_PROBE_NAME) || exit $?
     port=$(prod_env_default DNS_PORT) || exit $?
     _probe_ips_into ips DNS "${dns_svc}" udp "${port}" || return 1
-    if [[ -n "${ips}" ]]; then
+    if (( ${#ips[@]} > 0 )); then
         if ! command_available dig; then
             print_error "Functional check failed: the DNS resolution probe requires 'dig', which is not installed"
             return 1
         fi
-        for ip in ${ips}; do
+        for ip in "${ips[@]}"; do
             if ! resolved=$(dns_short_answer "${ip}" "" A "${test_fqdn}"); then
                 print_error "Functional check failed: DNS did not resolve ${test_fqdn} via ${ip}: ${resolved}"
                 return 1
@@ -9508,10 +9516,7 @@ update_resume_handoff() {
     [[ -n "${LANCACHE_UPDATE_REPO:-}" ]] \
         || die "LANCACHE_UPDATE_RESUMED is set without the state of the update; rerun setup.sh update without it."
     _UPDATE_HEALTH_BASELINE=()
-    # What: read -a splits the pairs without glob expansion
-    # Why: an unquoted loop word would expand * or ?
-    # From: Issue #1683 | PR #1858
-    read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}" || exit $?
+    list_items_into pairs "${LANCACHE_UPDATE_BASELINE:-}"
     for pair in "${pairs[@]}"; do
         _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
     done
