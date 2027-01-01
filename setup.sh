@@ -55,6 +55,10 @@ readonly RUN_LOCK=/run/lancache-ng
 # Why: the services lock the .env by the same name
 # From: Issue #1683 | PR #2044
 readonly LOCK_SUFFIX=.lock
+# What: ending of the file whose values win over a .env
+# Why: the services read the overrides by the same name
+# From: Issue #1683 | PR #2044
+readonly OVERRIDE_SUFFIX=.local
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
@@ -230,7 +234,7 @@ readonly -a DNS_UPSTREAM_KEYS=(DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTR
 # What: stack files a channel switch carries along
 # Why: switch and rollback must name the same files
 # From: Issue #1683 | PR #1858
-CHANNEL_STACK_FILES=(.env .env.local "${COMPOSE_OVERRIDE_FILES[@]}")
+CHANNEL_STACK_FILES=(.env ".env${OVERRIDE_SUFFIX}" "${COMPOSE_OVERRIDE_FILES[@]}")
 # What: the form of a primary URL, as texts show it
 # Why: help, question and error name the same example
 # From: Issue #1683 | PR #2017
@@ -2877,7 +2881,7 @@ _env_line_value() {
 env_files_into() {
     local -n _files_ref="$1"
     _files_ref=("$2")
-    [[ ! -e "$2.local" ]] || _files_ref+=("$2.local")
+    [[ ! -e "$2${OVERRIDE_SUFFIX}" ]] || _files_ref+=("$2${OVERRIDE_SUFFIX}")
 }
 
 # What: all lines of key $1; the one mode $3 picks, or -1
@@ -3192,12 +3196,12 @@ env_keys_write_locked() {
 # From: Issue #1683 | PR #2020
 die_if_env_local_sets() {
     local key="$1" env_file="$2" value
-    env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
+    env_raw_assignments "${key}" "${env_file}${OVERRIDE_SUFFIX}" exists only || return 0
     if (( $# > 2 )); then
         value=$(get_env_var "${key}" "${env_file}") || exit $?
         [[ "${value}" != "$3" ]] || return 0
     fi
-    die "${env_file}.local sets ${key}, which wins over ${env_file}. Remove that line, then run setup.sh${setup_command:+ ${setup_command}} again; nothing was changed."
+    die "${env_file}${OVERRIDE_SUFFIX} sets ${key}, which wins over ${env_file}. Remove that line, then run setup.sh${setup_command:+ ${setup_command}} again; nothing was changed."
 }
 
 # What: sets KEY=VALUE after validating its characters
@@ -3257,11 +3261,11 @@ env_key_fill() {
     # What: a key the .local file sets is no gap to fill
     # Why: it wins over .env; a fill there would do nothing
     # From: Issue #1683 | PR #2044
-    if [[ -e "${env_file}.local" ]]; then
-        if [[ "${when}" = absent ]] && env_raw_assignments "${key}" "${env_file}.local" exists only; then
+    if [[ -e "${env_file}${OVERRIDE_SUFFIX}" ]]; then
+        if [[ "${when}" = absent ]] && env_raw_assignments "${key}" "${env_file}${OVERRIDE_SUFFIX}" exists only; then
             return 0
         fi
-        existing=$(env_raw_assignments "${key}" "${env_file}.local" nonempty only) || exit $?
+        existing=$(env_raw_assignments "${key}" "${env_file}${OVERRIDE_SUFFIX}" nonempty only) || exit $?
         [[ -z "${existing}" ]] || return 0
     fi
     # What: "absent" keeps any line, even an empty one
@@ -3306,8 +3310,8 @@ env_key_or_old_name() {
         # Why: that file belongs to the operator
         # From: Issue #1683 | PR #2017
         if [[ "${mode}" = warn ]]; then
-            ! env_raw_assignments "${pair#*:}" "${env_file}.local" exists only \
-                || print_warn "${env_file}.local sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
+            ! env_raw_assignments "${pair#*:}" "${env_file}${OVERRIDE_SUFFIX}" exists only \
+                || print_warn "${env_file}${OVERRIDE_SUFFIX} sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
             continue
         fi
         env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}" || return $?
@@ -3494,7 +3498,7 @@ stack_settings_dir() {
 # Why: a lone .env.local is an install, too
 # From: Issue #1683 | PR #2044
 has_settings_file() {
-    [[ -f "$1/.env" || -f "$1/.env.local" ]]
+    [[ -f "$1/.env" || -f "$1/.env${OVERRIDE_SUFFIX}" ]]
 }
 
 # What: the stack dir whose settings dir is $1
@@ -3568,9 +3572,9 @@ git_tracks_env() {
 keep_tracked_env() {
     local template
     [[ -f "$1/.env" ]] && git_tracks_env "$2" || return 0
-    if [[ ! -e "$1/.env.local" ]]; then
-        mv -- "$1/.env" "$1/.env.local" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
-        print_warn "Git tracks $2/.env; the settings of the backup go to $2/.env.local."
+    if [[ ! -e "$1/.env${OVERRIDE_SUFFIX}" ]]; then
+        mv -- "$1/.env" "$1/.env${OVERRIDE_SUFFIX}" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
+        print_warn "Git tracks $2/.env; the settings of the backup go to $2/.env${OVERRIDE_SUFFIX}."
         return
     fi
     work_path template
@@ -3578,7 +3582,7 @@ keep_tracked_env() {
     if yes_no_or_die "the unpacked .env" cmp -s -- "${template}" "$1/.env"; then
         rm -f -- "$1/.env" || die "Failed to remove the unpacked .env (exit $?); nothing was restored."
     else
-        die "Git tracks $2/.env, and the backup has its own .env and .env.local. Run setup.sh update $2 first, then restore. Nothing was restored."
+        die "Git tracks $2/.env, and the backup has its own .env and .env${OVERRIDE_SUFFIX}. Run setup.sh update $2 first, then restore. Nothing was restored."
     fi
 }
 
@@ -3586,7 +3590,7 @@ keep_tracked_env() {
 # Why: a v0.4.0 install can have no .env
 # From: Issue #1683 | PR #2044
 is_lone_env_local() {
-    [[ -f "$1.local" && ! -e "$1" ]]
+    [[ -f "$1${OVERRIDE_SUFFIX}" && ! -e "$1" ]]
 }
 
 # What: the settings file of stack dir $1; $2 = write
@@ -3603,14 +3607,14 @@ runtime_env_file_for_install_dir() {
         with_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
     fi
     if is_lone_env_local "${env_file}"; then
-        printf '%s\n' "${env_file}.local"
+        printf '%s\n' "${env_file}${OVERRIDE_SUFFIX}"
         return 0
     fi
     # What: next to a .env git tracks, .env.local counts
     # Why: a v0.3 .env is a git template; a write blocks git
     # From: Issue #1683 | PR #2020
-    if [[ -f "${env_file}.local" ]] && git_tracks_env "$1"; then
-        env_file="${env_file}.local"
+    if [[ -f "${env_file}${OVERRIDE_SUFFIX}" ]] && git_tracks_env "$1"; then
+        env_file="${env_file}${OVERRIDE_SUFFIX}"
     fi
     printf '%s\n' "${env_file}"
 }
@@ -3621,9 +3625,9 @@ runtime_env_file_for_install_dir() {
 _rename_lone_env_local_locked() {
     local env_file="$1"
     [[ ! -e "${env_file}" ]] || return 0
-    mv -- "${env_file}.local" "${env_file}" \
-        || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
-    print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
+    mv -- "${env_file}${OVERRIDE_SUFFIX}" "${env_file}" \
+        || die "Failed to rename ${env_file}${OVERRIDE_SUFFIX} to ${env_file} (exit $?)."
+    print_warn "Renamed ${env_file}${OVERRIDE_SUFFIX} to ${env_file}: .env holds the settings, a new .env${OVERRIDE_SUFFIX} only overrides single keys." >&2
 }
 
 # What: names the keys <file>.local overrides
@@ -3631,10 +3635,10 @@ _rename_lone_env_local_locked() {
 # From: Issue #1683 | PR #2017
 note_env_overrides() {
     local env_file="$1" keys
-    [[ -f "${env_file}.local" ]] || return 0
-    keys=$(env_file_keys "${env_file}.local") || exit $?
+    [[ -f "${env_file}${OVERRIDE_SUFFIX}" ]] || return 0
+    keys=$(env_file_keys "${env_file}${OVERRIDE_SUFFIX}") || exit $?
     keys=$(lines_joined ' ' "${keys}") || exit $?
-    print_warn "${env_file}.local overrides ${keys:-no key} of ${env_file}; delete it to run with ${env_file} alone."
+    print_warn "${env_file}${OVERRIDE_SUFFIX} overrides ${keys:-no key} of ${env_file}; delete it to run with ${env_file} alone."
     env_key_or_old_name "${env_file}" warn
 }
 
@@ -5323,15 +5327,15 @@ begin_settings_change() {
         return 0
     fi
     [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
-    WORK_PATHS+=("$1".{new,"new${LOCK_SUFFIX}",new.local,before,"before${LOCK_SUFFIX}",applied})
+    WORK_PATHS+=("$1".{new,"new${LOCK_SUFFIX}","new${OVERRIDE_SUFFIX}",before,"before${LOCK_SUFFIX}",applied})
     SETTINGS_NEW="$1.new" SETTINGS_BEFORE="$1.before" SETTINGS_STATE=new
     with_lock "$1" copy_with_attributes --content "$1" "${SETTINGS_BEFORE}" "$1 was not changed."
     copy_with_attributes --content "${SETTINGS_BEFORE}" "${SETTINGS_NEW}" "$1 was not changed."
     # What: the copy has the same overrides as the .env
     # Why: every reader looks for <file>.local
     # From: Issue #1683 | PR #2044
-    if [[ -e "$1.local" ]]; then
-        ln -sfn -- "${1##*/}.local" "${SETTINGS_NEW}.local" || die "Failed to link ${SETTINGS_NEW}.local (exit $?)."
+    if [[ -e "$1${OVERRIDE_SUFFIX}" ]]; then
+        ln -sfn -- "${1##*/}${OVERRIDE_SUFFIX}" "${SETTINGS_NEW}${OVERRIDE_SUFFIX}" || die "Failed to link ${SETTINGS_NEW}${OVERRIDE_SUFFIX} (exit $?)."
     fi
 }
 
@@ -5419,7 +5423,7 @@ put_settings_back() {
         elif [[ "${SETTINGS_STATE}" = applied ]]; then
             rm -f -- "${SETTINGS_FILE}" || exit 1
         fi
-        [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}.local"
+        [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}${OVERRIDE_SUFFIX}"
     ); then
         SETTINGS_STATE=""
         return 0
@@ -5434,7 +5438,7 @@ put_settings_back() {
     # Why: one of the two may be back in its place
     # From: Issue #1683 | PR #2044
     [[ ! -f "${SETTINGS_BEFORE}" ]] || by_hand="${SETTINGS_BEFORE} to ${SETTINGS_FILE}"
-    [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local"
+    [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}${OVERRIDE_SUFFIX}"
     print_error "The previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}"
     return 1
 }
@@ -7501,7 +7505,7 @@ restore_move_unarchived_files_aside() {
         # What: a manifest without an override says nothing
         # Why: such a backup never looked for the file
         # From: Issue #1683 | PR #2017
-        if [[ "${f}" != .env.local ]] && ! list_has "${recorded}/${f}" "${paths}"; then
+        if [[ "${f}" != ".env${OVERRIDE_SUFFIX}" ]] && ! list_has "${recorded}/${f}" "${paths}"; then
             print_warn "This backup does not record compose overrides; ${dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
             continue
         fi
@@ -7688,9 +7692,9 @@ cmd_restore() (
             # What: a path in .env.local is only reported
             # Why: that file is the operator's
             # From: Issue #1683 | PR #2017
-            if [[ -f "${install_dir}/.env.local" && "${restored_env}" != *.local ]] \
-                && yes_no_or_die "${install_dir}/.env.local" grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
-                print_warn "${install_dir}/.env.local still names the old path ${archived_install}; change it there, setup.sh never writes that file."
+            if [[ -f "${install_dir}/.env${OVERRIDE_SUFFIX}" && "${restored_env}" != *"${OVERRIDE_SUFFIX}" ]] \
+                && yes_no_or_die "${install_dir}/.env${OVERRIDE_SUFFIX}" grep -qF -- "${archived_install}" "${install_dir}/.env${OVERRIDE_SUFFIX}"; then
+                print_warn "${install_dir}/.env${OVERRIDE_SUFFIX} still names the old path ${archived_install}; change it there, setup.sh never writes that file."
             fi
         fi
     fi
@@ -7947,7 +7951,7 @@ Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
 Turns the Admin UI sign-in off when you are locked out. It asks first; only
 "y" (or --yes) changes anything. It removes the saved password (hash or
 plain text) and restarts the ui container. Afterwards open the Admin UI and
-set a new user name and password under General, Sign-in. If .env.local sets
+set a new user name and password under General, Sign-in. If .env${OVERRIDE_SUFFIX} sets
 the password, its hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
 that file wins; remove the line there first. If [install-dir] is
 omitted, ${DEFAULT_INSTALL_DIR} is used.
@@ -8573,8 +8577,8 @@ rollback_stack_update() {
         # What: a renamed .env.local gets its name back
         # Why: the old restore would leave .env beside it
         # From: Issue #1683 | PR #2044
-        [[ "${_UPDATE_ENV_RENAMED}" = 0 ]] || mv -f -- "${install_dir}/.env" "${install_dir}/.env.local" \
-            || { print_error "Failed to rename ${install_dir}/.env back to .env.local (exit $?)."; return 1; }
+        [[ "${_UPDATE_ENV_RENAMED}" = 0 ]] || mv -f -- "${install_dir}/.env" "${install_dir}/.env${OVERRIDE_SUFFIX}" \
+            || { print_error "Failed to rename ${install_dir}/.env back to .env${OVERRIDE_SUFFIX} (exit $?)."; return 1; }
         code="${LANCACHE_UPDATE_REPO}"
     fi
     print_warn "Rolling back to pre-update backup: ${latest_backup}"
@@ -9683,7 +9687,7 @@ perform_stack_update_flow() {
         tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
         if is_fixed_image_tag "${tag}" && ! checkout_is_code_of_tag "${LANCACHE_UPDATE_REPO}" "${tag}"; then
             channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
-            die "LANCACHE_IMAGE_TAG=${tag} keeps the images of ${tag}, and the newer code does not run with them. To update, set LANCACHE_IMAGE_TAG=${channel} in the .env or .env.local in ${install_dir}, then run setup.sh update again."
+            die "LANCACHE_IMAGE_TAG=${tag} keeps the images of ${tag}, and the newer code does not run with them. To update, set LANCACHE_IMAGE_TAG=${channel} in the .env or .env${OVERRIDE_SUFFIX} in ${install_dir}, then run setup.sh update again."
         fi
     else
         # What: an update without work keeps the stack up
@@ -10711,7 +10715,7 @@ Contents:
   stack-state.txt              containers, disk, cache, LAN IPs, ports of the stack, health (as setup.sh debug)
   compose-config.txt           docker compose config (resolved)
   logs/<service>.log           docker compose logs --tail=${log_lines} per service
-  env/.env, env/.env.local      configuration, with secrets redacted
+  env/.env, env/.env${OVERRIDE_SUFFIX}      configuration, with secrets redacted
   known-good-snapshots/        directory listings only (no file content)
 
 Every credential-shaped value (API keys, TSIG keys, passwords, tokens) has
@@ -11895,8 +11899,8 @@ cmd_secondary() {
     local -a old_rows_local=()
     if [[ -n "${existing_env_file}" && ! "${found_settings}" -ef "${settings_dir}" ]]; then
         write_file_atomically "${secondary_env_file}" 0600 < "${existing_env_file}" || exit $?
-        if ! is_prod_stack_path "${found}" && [[ -f "${existing_env_file}.local" ]]; then
-            env_file_lines "${existing_env_file}.local" must
+        if ! is_prod_stack_path "${found}" && [[ -f "${existing_env_file}${OVERRIDE_SUFFIX}" ]]; then
+            env_file_lines "${existing_env_file}${OVERRIDE_SUFFIX}" must
             for i in "${!_ENV_P_KEY[@]}"; do old_rows_local+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"); done
         fi
     fi
@@ -12755,11 +12759,11 @@ cmd_install() {
         copy_with_attributes --content "${SETTINGS_BEFORE}" "${env_copy}" "Nothing was changed."
         print_ok "Previous settings kept in ${env_copy}"
     fi
-    if [[ -f "${ENV_FILE}.local" ]]; then
+    if [[ -f "${ENV_FILE}${OVERRIDE_SUFFIX}" ]]; then
         install_override=""
-        move_aside_into install_override "${ENV_FILE}.local" install
+        move_aside_into install_override "${ENV_FILE}${OVERRIDE_SUFFIX}" install
         SETTINGS_OVERRIDE_COPY="${install_override}"
-        print_warn "Moved the override ${ENV_FILE}.local to ${install_override}; this install writes ${ENV_FILE} alone."
+        print_warn "Moved the override ${ENV_FILE}${OVERRIDE_SUFFIX} to ${install_override}; this install writes ${ENV_FILE} alone."
     fi
     ENV_FILE="${SETTINGS_NEW:-${ENV_FILE}}"
 
