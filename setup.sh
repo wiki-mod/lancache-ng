@@ -855,7 +855,6 @@ run_command() {
     fi
     ! list_has tools "${cmd_needs[@]}" || install_stack_tools
     "${cmd_run}" "${ARGS[@]}" || cmd_rc=$?
-    list_has status "${cmd_needs[@]}" || cmd_rc=0
     exit "${cmd_rc}"
 }
 
@@ -12881,12 +12880,12 @@ case "${setup_command}" in
         ensure_default_install_dir
         print_usage || exit $?
         ;;
-    install) run_command "root tools status" "" "" 1 cmd_install "${@:2}" ;;
+    install) run_command "root tools" "" "" 1 cmd_install "${@:2}" ;;
     install-requirements | install-requirements-primary | install-requirements-secondary)
         setup_command=install-requirements
         run_command "root tools" "" "" 0 cmd_install_requirements "${@:2}"
         ;;
-    list-prompts) run_command "status" "" "" 1 cmd_list_prompts "${@:2}" ;;
+    list-prompts) run_command "" "" "" 1 cmd_list_prompts "${@:2}" ;;
     update) run_command "root tools" "" "" 1 cmd_update "${@:2}" ;;
     auto-update) run_command "root tools" "" "" 1 cmd_auto_update "${@:2}" ;;
     secondary | --secondary)
@@ -12900,17 +12899,17 @@ case "${setup_command}" in
     configure-upstream-dns) run_command "root tools" "" "" 1 cmd_configure_upstream_dns "${@:2}" ;;
     reset-sign-in) run_command "root tools" "--yes" "" 1 cmd_reset_sign_in "${@:2}" ;;
     reset-to-last-known-good-config) run_command "root tools" "--yes" "" 4 cmd_reset_to_last_known_good_config "${@:2}" ;;
-    backup) run_command "root tools status" "--full --config" "--dest" 1 cmd_backup "${@:2}" ;;
-    restore) run_command "root tools status" "" "" 2 cmd_restore "${@:2}" ;;
+    backup) run_command "root tools" "--full --config" "--dest" 1 cmd_backup "${@:2}" ;;
+    restore) run_command "root tools" "" "" 2 cmd_restore "${@:2}" ;;
     debug) run_command "" "" "" 1 cmd_debug "${@:2}" ;;
-    create-logs-for-issue) run_command "status" "" "--dest" 1 cmd_create_logs_for_issue "${@:2}" ;;
+    create-logs-for-issue) run_command "" "" "--dest" 1 cmd_create_logs_for_issue "${@:2}" ;;
     # What: compose and the calls of units and older code
     # Why: their words go on unread; timers install nothing
     # From: Issue #1683 | PR #2044
-    compose) run_command "status" "" "" raw cmd_compose "${@:2}" ;;
+    compose) run_command "" "" "" raw cmd_compose "${@:2}" ;;
     prepare-update) run_command "root" "" "" raw cmd_prepare_update "${@:2}" ;;
     converge-reconcile) run_command "root" "" "" raw cmd_converge_reconcile "${@:2}" ;;
-    converge-tick) run_command "root status" "" "" raw cmd_converge_tick "${@:2}" ;;
+    converge-tick) run_command "root" "" "" raw cmd_converge_tick "${@:2}" ;;
     openrc-loop) run_command "root" "" "" raw cmd_openrc_loop "${@:2}" ;;
     *) die "Unknown command: $1. Run './setup.sh --help' for available commands." ;;
 esac
