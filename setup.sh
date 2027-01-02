@@ -135,6 +135,10 @@ EXIT_FRAME_PID=""
 EXIT_HANDLER=""
 EXIT_COMPLETE=0
 WORK_PATHS=()
+# What: functions that print the reason before they exit
+# Why: exit_frame names the place of every other exit
+# From: Issue #1683 | PR #2044
+readonly -a EXIT_REPORTED_BY=(die exit_on_signal die_with_recovery_help die_convergence_kept_paused)
 # What: compose label on containers and volumes of a project
 # Why: every docker filter must find the same project
 # From: Issue #1683 | PR #2044
@@ -841,10 +845,6 @@ run_command() {
     else
         read_command_args "${cmd_flags}" "${cmd_values}" "${cmd_words}" "$@"
     fi
-    # What: a frame for the whole run, before any command
-    # Why: a signal waits for the cleanup of a run
-    # From: Issue #1683 | PR #2017
-    on_exit ""
     # What: an update in new code can go back from here on
     # Why: a tool it cannot get must not strand the stack
     # From: Issue #1683 | PR #2044
@@ -915,7 +915,7 @@ exit_on_signal() {
 # Why: the handler is a subshell; its exit skips no cleanup
 # From: Issue #1683 | PR #2017
 exit_frame() {
-    local rc=$? signal_rc="" path left=""
+    local rc=$? signal_rc="" path left="" by="${BASH_COMMAND}" where="${FUNCNAME[1]:-main}"
     trap - EXIT
     # What: a signal from here on keeps the work files
     # Why: it may end the handler; one may be the last copy
@@ -923,6 +923,11 @@ exit_frame() {
     trap 'signal_rc=129' HUP
     trap 'signal_rc=130' INT
     trap 'signal_rc=143' TERM
+    # What: an exit without a reason names its place
+    # Why: no run may end without saying so (AG-INT-002)
+    # From: Issue #1683 | PR #2044
+    [[ "${rc}" = 0 || "${by}" != exit* ]] || list_has "${where}" "${EXIT_REPORTED_BY[@]}" \
+        || print_error "setup.sh${setup_command:+ ${setup_command}} stopped with exit ${rc} in ${where}."
     [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" ) || rc=$?
     [[ -n "${signal_rc}" ]] || remove_work_paths
     for path in "${WORK_PATHS[@]}"; do
@@ -12853,6 +12858,11 @@ cmd_install() {
 
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 [[ "${SCRIPT_DIR}" = /dev/null ]] || use_code_dir "${SCRIPT_DIR}"
+
+# What: a frame for the whole run, before any command
+# Why: a signal waits for the cleanup; no end is silent
+# From: Issue #1683 | PR #2017
+on_exit ""
 
 # What: every command once: needs, flags, value flags, words
 # Why: root check, help, typos and start read one line
