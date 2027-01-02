@@ -701,8 +701,9 @@ If a scheduled automatic update caused the failure, disable it first
 `setup.sh install`), so the same update is not retried while you investigate.
 
 To roll back to a different revision than the one in the backup, read
-`image-revisions.txt` inside the archive, set `LANCACHE_IMAGE_TAG` to the wanted
-`sha-<full-sha>`, release candidate or `vX.Y.Z` tag, and run
+`image-revisions.txt` inside the archive. Each line names a container, the
+commit its image was built from, the image and its ID. Set `LANCACHE_IMAGE_TAG`
+to the wanted `sha-<full-sha>`, release candidate or `vX.Y.Z` tag, and run
 `setup.sh update [install-dir]`.
 
 ### 7.6 Test restores
