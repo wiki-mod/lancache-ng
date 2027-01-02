@@ -2690,7 +2690,7 @@ ensure_docker_userland_proxy() {
     # From: Issue #1683 | PR #2021
     local stack_ran=0
     ! host_unit_active "${STACK_UNIT}" || stack_ran=1
-    if ! ( host_unit_action "${DOCKER_UNIT}" restart ); then
+    if ! ( with_lock "${RUN_LOCK}"; host_unit_action "${DOCKER_UNIT}" restart ); then
         if [[ -n "${old_copy}" ]]; then
             copy_with_attributes --content "${old_copy}" "${file}" "Docker did not restart."
         else
@@ -10800,6 +10800,7 @@ cmd_reset_to_last_known_good_config() {
     esac
     choose_snapshot snapshot_id "${entries}" "${what}"
     confirm_unless_yes "${assume_yes}" "Roll ${what} back to snapshot ${snapshot_id} now? This applies immediately."
+    with_lock "${RUN_LOCK}"
     print_step "Rolling ${what} back to snapshot ${snapshot_id}"
     body=$(stack_exec "${install_dir}" "${env_file}" "${run[@]}" "${snapshot_id}") || exit $?
     json_value '.answer.report[]?' "${body}" | sed 's/^/  /' || exit $?
