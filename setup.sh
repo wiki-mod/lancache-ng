@@ -204,6 +204,10 @@ the Compose v2 and Buildx plugins"
 # Why: the pins are read from both by the same name
 # From: Issue #1683 | PR #2044
 readonly IMAGE_REF_PREFIX=LANCACHE_IMAGE_REF_
+# What: image label that holds the commit it was built from
+# Why: read in the registry and from a container alike
+# From: Issue #1683 | PR #2044
+readonly IMAGE_COMMIT_LABEL=org.opencontainers.image.revision
 # What: what stands before the commit in an image tag
 # Why: the tag is built, cut and told apart by one word
 # From: Issue #1683 | PR #2044
@@ -6185,7 +6189,7 @@ channel_images_commit() {
         # From: Issue #1683 | PR #2020
         revs=""
         if [[ "${json}" == "{"* ]]; then
-            revs=$(json_value '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' "${json}") \
+            revs=$(json_value '[.. | objects | .Labels? | objects | .["'"${IMAGE_COMMIT_LABEL}"'"] // empty] | unique[]' "${json}") \
                 || die "Failed to read the revision label of ${ref} (exit $?)."
         fi
         # What: no label: an image not built by the CI
@@ -7277,19 +7281,27 @@ guard_restore_shared_project_volumes() {
     fi
 }
 
-# What: records image digests as a rollback reference
+# What: per container its build commit, image and image ID
 # Why: informational only; failures warn, never restore
 # From: Issue #1683 | PR #1858
 record_image_revisions() {
-    local install_dir="$1" output="$2" env_file revisions
+    local install_dir="$1" output="$2" env_file ids revisions
+    local -a containers
     compose_stack_available "${install_dir}" "Recording the image revisions" || return 0
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    if revisions=$(stack_compose "${install_dir}" "${env_file}" images --format json); then
-        :
-    elif revisions=$(stack_compose "${install_dir}" "${env_file}" images); then
-        :
-    else
-        print_warn "Could not record current image revisions (exit $?)"
+    if ! ids=$(stack_container_ids "${install_dir}" "${env_file}" --all); then
+        print_warn "The backup does not record the image revisions."
+        return 0
+    fi
+    if [[ -z "${ids}" ]]; then
+        print_skip "Recording the image revisions: the stack has no container"
+        return 0
+    fi
+    list_items_into containers "${ids}"
+    if ! revisions=$(docker inspect --format \
+        "{{.Name}} {{or (index .Config.Labels \"${IMAGE_COMMIT_LABEL}\") \"-\"}} {{.Config.Image}} {{.Image}}" \
+        "${containers[@]}"); then
+        print_warn "docker inspect failed; the backup does not record the image revisions."
         return 0
     fi
     printf '%s\n' "${revisions}" > "${output}" || die "Failed to write ${output} (exit $?)."
