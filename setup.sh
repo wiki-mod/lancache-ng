@@ -7348,8 +7348,12 @@ backup_cleanup() {
     local wait=0 start_rc=0
     [[ "${complete}" != 1 || "${inside_update}" = 1 ]] || wait=1
     restart_noted_stack "${install_dir}" "${wait}" || start_rc=$?
-    if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
-        print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
+    # What: the archive stays; the run ends with an error
+    # Why: the stack ran before and does not run well now
+    # From: Issue #1683 | PR #2044
+    if [[ "${wait}" = 1 && "${start_rc}" != 0 ]]; then
+        print_error "The backup is complete, but the stack did not start again or is not healthy; see: ${SETUP_SH} debug ${install_dir}"
+        status=1
     fi
     rm -rf "${unpacked}" || print_error "Failed to remove the unfinished backup ${unpacked} (exit $?)."
     return "${status}"
