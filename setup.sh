@@ -6438,7 +6438,7 @@ migrate_env_for_update() (
     local state_dir legacy_ca_root
     local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
     local required_keys required_key required_value
-    local -a required_key_list=() required_rows=() profile_list=()
+    local -a required_key_list=() required_rows=() profile_list=() dhcp_rule=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
 
     require_env_file "${install_dir}" "${env_file}"
@@ -6692,9 +6692,10 @@ migrate_env_for_update() (
         # What: no dnsmasq mode: a broken address is emptied
         # Why: Kea and "off" need none; a later switch would
         # From: Issue #1683 | PR #2044
-        case "${dhcp_mode}:${dhcp_key}" in
+        setting_rule_into dhcp_rule held "${dhcp_key}"
+        case "${dhcp_mode}:${dhcp_rule[0]}" in
             dnsmasq-*) ;;
-            *:DHCP_SUBNET_START | *:DHCP_DNS_PRIMARY | *:DHCP_DNS_SECONDARY | *:UPSTREAM_DHCP_IP)
+            *:is_valid_ipv4 | *:is_dnsmasq_subnet_start)
                 held["${dhcp_key}"]="${dhcp_value}"
                 if [[ -n "${dhcp_value}" ]] && ! setting_passes held "${dhcp_key}" dhcp_why; then
                     print_warn "${dhcp_key}: ${dhcp_why}; removed, DHCP_MODE=${dhcp_mode} does not use it."
