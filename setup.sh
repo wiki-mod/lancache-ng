@@ -7085,8 +7085,8 @@ copy_with_attributes() {
     [[ -z "${left}" ]] || die "The copy $2 differs from $1:"$'\n'"${left}${3:+$'\n'$3}"
 }
 
-# What: archives named volumes; cache volume only in full
-# Why: cache payloads can be huge; config backups skip them
+# What: archives the named volumes, but never the cache
+# Why: the manifest decides about the cache folder
 # From: Issue #1683 | PR #1858
 backup_compose_volumes() {
     local install_dir="$1" volume_root="$2" mode="$3" volume env_file cache_volume volumes dir
@@ -7103,8 +7103,12 @@ backup_compose_volumes() {
     volumes=$(compose_volume_names "${install_dir}") || exit $?
     while IFS= read -r volume; do
         [[ -n "${volume}" ]] || continue
-        if [[ "${mode}" != "full" && "${volume}" = "${cache_volume}" ]]; then
-            print_skip "Cache volume ${volume}: a ${mode} backup leaves it out"
+        # What: the cache volume only names the cache folder
+        # Why: a full backup holds that folder already
+        # From: Issue #1683 | PR #2044
+        if [[ "${volume}" = "${cache_volume}" ]]; then
+            [[ "${mode}" = full ]] || print_skip "Cache volume ${volume}: a ${mode} backup leaves it out"
+            [[ "${mode}" != full ]] || print_ok "Cache volume ${volume}: saved as its folder"
             continue
         fi
         print_ok "Including Docker volume: ${volume}"
@@ -7463,8 +7467,8 @@ Mode: ${mode}
 ${BACKUP_DIR_LINE}: ${install_dir}
 
 Config backups include text/configuration, Docker named volumes, and runtime databases needed for update rollback.
-The cache volume is always excluded from config backups, since it can be very large.
-Full backups additionally include cache directories and the cache volume, which can be very large.
+Config backups leave the cache out, since it can be very large.
+Full backups additionally include the cache directory, which can be very large.
 Restore with: ./setup.sh restore ${archive} ${install_dir}
 EOF
     write_compressed_tar "${archive}" "${backup_root}" "${stamp}" || exit $?
@@ -8066,8 +8070,8 @@ Usage: ./setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
 
 Creates a timestamped backup archive. Config backups include configuration,
 certificates, secrets, runtime databases, and Docker named volumes (excluding
-the cache volume), plus image revision metadata. Full backups also include
-cache directories and the cache volume, and can be very large.
+the cache), plus image revision metadata. Full backups also include the
+cache directory and can be very large.
 EOF
             ;;
         restore)
