@@ -30,8 +30,12 @@ umask 022 || exit $?
 # From: Issue #1683 | PR #2017
 SCRIPT_DIR=/dev/null SETUP_SH=setup.sh
 if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
-    SCRIPT_DIR=$(dirname -- "${BASH_SOURCE[0]}") || exit $?
-    SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
+    # What: a relative path starts with ./
+    # Why: else cd searches CDPATH and prints what it finds
+    # From: Issue #1683 | PR #2044
+    SCRIPT_DIR="${BASH_SOURCE[0]}"
+    [[ "${SCRIPT_DIR}" = /* ]] || SCRIPT_DIR="./${SCRIPT_DIR}"
+    SCRIPT_DIR=$(cd -- "${SCRIPT_DIR%/*}/" && pwd) || exit $?
 fi
 # What: the units this script manages
 # Why: start, stop, checks and messages must name one unit
@@ -6810,8 +6814,8 @@ install_missing_tools() {
 tool_usable() {
     local cmd_path real_path
     command_available "$1" || return 1
-    cmd_path=$(command -v "$1") || return $?
-    real_path=$(readlink -f "${cmd_path}") || return $?
+    cmd_path=$(command -v "$1") || exit $?
+    real_path=$(readlink -f "${cmd_path}") || die "Failed to follow ${cmd_path} (exit $?); cannot tell if it is a BusyBox applet."
     [[ "${real_path}" != */busybox ]]
 }
 
