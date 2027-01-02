@@ -8121,15 +8121,18 @@ until it is healthy; a stack that does not become healthy ends the restore
 with an error. If convergence or validation fails, the stack is left
 stopped instead of starting on an unconverged config; fix the reported
 problem and run setup.sh update.
+A state directory gets exactly the files of the backup. What it held otherwise
+is moved to <directory>.pre-restore-<time>; cached files stay in place.
 On a new host, first put the code of the old channel dir in place and run its
 setup.sh; without [install-dir] the backup then goes into its ${PROD_STACK_REL}.
 
 Same-host limitation: the Docker Compose project name comes from the
 compose file ("lancache-ng" for every primary), not from install-dir, so two
 primary installs on the same host share the same named Docker volumes.
-Restoring into a different [install-dir] refuses to proceed if a running
-stack elsewhere on this host is still using that project name, to avoid
-overwriting its live volumes.
+Restoring into a different [install-dir] refuses to proceed if a stack
+elsewhere on this host uses that project name, or if volumes of that project
+are still there, even without containers. Restore into the original directory,
+or remove those volumes first if you no longer need them.
 EOF
             ;;
         reset-to-last-known-good-config)
