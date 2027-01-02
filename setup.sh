@@ -449,6 +449,13 @@ print_result_banner() {
     printf '%s%s%s%s\n\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
 }
 
+# What: the DNS IP of each mode, for the clients
+# Why: install and update-ip end with the same answer
+# From: Issue #1683 | PR #2044
+print_client_dns() {
+    print_values "Configure DNS on clients" "HTTP mode (no certificate)" "$1" "HTTPS mode (with certificate)" "$2"
+}
+
 # What: array $1 = items of $2 split at commas, blanks, LF
 # Why: an unquoted split would expand * to file names
 # From: Issue #1683 | PR #2017
@@ -11202,7 +11209,7 @@ cmd_update_ip() {
         --hint "Check that the new IPs are assigned to this host." "${changes[@]}"
 
     print_result_banner '0;32' "Reconfiguration complete!"
-    printf "  Done. Update your clients to use the new DNS IP.\n\n"
+    print_client_dns "${new_ips[IP_HTTP]}" "${new_ips[IP_HTTPS]}"
 }
 
 # What: true if the live recursor config matches the setting
@@ -12953,7 +12960,7 @@ cmd_install() {
         print_values "CA certificate (available after first start)" "File" "${ca_state_dir}/${ca_cert_name}" \
             "Use" "install on clients for HTTPS mode" "Guide" "${LANCACHE_REPO_URL}/wiki"
     fi
-    print_values "Configure DNS on clients" "HTTP mode (no certificate)" "${answer[IP_HTTP]}" "HTTPS mode (with certificate)" "${answer[IP_HTTPS]}"
+    print_client_dns "${answer[IP_HTTP]}" "${answer[IP_HTTPS]}"
     print_values "Commands" "Status" "${SETUP_SH} debug" "Update" "${SETUP_SH} update"
     # What: show the token a secondary registers with
     # Why: the operator needs it to register a secondary
