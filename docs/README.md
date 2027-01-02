@@ -277,7 +277,9 @@ router as the DHCP server; only one DHCP server may be active on a LAN.
   edits subnets, options, static reservations and leases through the HTTP
   control API of kea-dhcp4.
 - Kea listens only on the network card set in `DHCP_PROXY_INTERFACE`
-  (one or more names). The Admin UI mode form refuses `kea` without it.
+  (one or more names). `setup.sh install` asks for it and offers the card of the
+  HTTP IP; the Admin UI mode form refuses `kea` without it. `setup.sh update`
+  warns when a stack runs `kea` without a card: Kea then answers no client.
 
 **Activation preflight.** Before the stack starts, `setup.sh`
 (`run_kea_dhcp_activation_preflight`) runs one DHCP probe in the `dhcp`
@@ -330,7 +332,7 @@ Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
 | `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; a host name is resolved once and its IPv4 address kept in `DHCP_NAME_CACHE_FILE`; every `DHCP_NAME_CHECK_SECONDS` (SOT 1 day) the name must still resolve and the kept server must still answer, else an answering address of the name replaces it |
 | `DHCP_PROXY_BOOT_FILENAME` | `dhcp-boot=<file>,,<server>` | optional |
 | `DHCP_PROXY_BOOT_SERVER` | server part of `dhcp-boot` | optional |
-| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; the compose key `DHCP_PROXY_CUSTOM_OPTIONS` feeds it |
+| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; set it on the Admin UI DHCP page |
 
 An empty optional value renders no line. A value with a line break stops the
 render with an error.
@@ -481,9 +483,10 @@ not reachable:
 - `stack` lists the stack states and restores one through `lancache-ng
   system snapshot` in the `ui` container. It needs the ui process; the
   Admin UI page may be unreachable.
-- `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and
-  applies the chosen one through the HTTP control API of kea-dhcp4 (`config-test`,
-  `config-set`, `config-write`).
+- `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and applies
+  the chosen one through `lancache-ng dhcp kea-rollback` in the `dhcp` container.
+  It keeps the running configuration as a snapshot first. It needs the `dhcp`
+  container, not the Admin UI.
 - `dns` runs the rollback through `lancache-ng ui` in the `ui` container.
   PowerDNS keeps snapshots per zone, so `<zone>` is required; without it the
   command lists the zones that have snapshots.
@@ -515,29 +518,47 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
 - Archives go to `/var/backups/lancache-ng` unless `--dest` is given. Set
   `LANCACHE_BACKUP_ROOT` to move the default for every command, including the
   automatic pre-update backup that `update` and `auto-update` roll back from.
-- `update` takes the pre-update backup first, then updates the checkout when it
-  sits on its channel's branch with no changed tracked files, and continues with
-  the pulled `setup.sh`. A failed update returns the checkout to its previous
+- `update` first checks out new code beside the running one (`<checkout>.new`),
+  tests a copy of the settings with it and pulls the images; a failure there
+  changes nothing. Then it takes the pre-update backup, updates the checkout when
+  it sits on its channel's branch with no changed tracked files, and continues
+  with the pulled `setup.sh`. A failed update returns the checkout to its previous
   revision together with the restored configuration. A checkout on another
-  branch, or with changed tracked files, is left where it is.
+  branch, or with changed tracked files, is left where it is; one on another
+  branch moves when `LANCACHE_SETUP_GIT_REF` names a ref. When the `setup.sh`
+  of v0.4.0 pulls newer code although the settings keep
+  `LANCACHE_IMAGE_TAG=v0.4.0`, the newer code stops before it starts that
+  stack, and the code and the stack from before run again. To update, set
+  `LANCACHE_IMAGE_TAG` to the channel, `latest` or `nightly`; do not remove the
+  key, v0.4.0 needs it.
 - Each channel has its own code directory below the state root:
   `/opt/lancache-ng/latest` (from `master`) and `/opt/lancache-ng/nightly`
   (from `current_dev`). `/opt/lancache-ng/current` points to the one in use.
   When the channel changes, `update` moves the stack to the other directory and
   copies `deploy/prod/.env`, `.env.local` and a compose override along. A
   failed move points `current` back, restores the pre-update backup and removes
-  the copied files from the new directory.
-- `backup` and `restore` check that the required archive tools exist. On an
-  `apt-get` system a missing `tar` or `rsync` is installed first. `restore`
-  also needs `openssl`, because converging an incomplete `.env` can generate
-  missing service secrets.
+  the copied files from the new directory. `install`, `update` and `secondary`
+  turn `current` only once the new settings are complete, right before the
+  start; a run that ends earlier leaves it, the code and the settings as they
+  were.
+- The code beside a stack works on that stack. A `setup.sh` fetched alone or run
+  from another checkout hands each command for an existing stack to the
+  `setup.sh` in its code directory and says so. Three cases stay with the
+  `setup.sh` that was called: `install`, `secondary`, and an `update` with
+  `LANCACHE_SETUP_GIT_REF`, which older code does not know for an update. A
+  stack of v0.3 has no code directory of its own; `update` fetches one.
+- `backup`, `restore`, `update` and every other command for operators that needs
+  root installs the missing programs once at its start, through `apt-get`,
+  `dnf`, `yum`, `pacman` or `apk`. `backup` and `restore` also run without
+  network when only programs are missing that they do not need; `setup.sh` then
+  names them in a warning.
 
 ### 7.2 Backup modes
 
 | Mode | Content | Use |
 | --- | --- | --- |
 | `--config` (default) | configuration, certificates, secrets and service runtime databases; not the cache payload | before updates, rollback |
-| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy split cache directories, `/srv/lancache/cache` and the volume `<project>_proxy-cache` | new hardware, or when losing cached objects is expensive; can be very large |
+| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy split cache directories and `/srv/lancache/cache`; the volume `<project>_proxy-cache` only names that directory and is not packed a second time | new hardware, or when losing cached objects is expensive; can be very large |
 
 The `update` command creates the config backup before it pulls anything and
 records the running image revisions in it (`image-revisions.txt`) before
@@ -547,11 +568,13 @@ records the running image revisions in it (`image-revisions.txt`) before
 
 The manifest includes these paths when they exist:
 
-- the stack `.env`, its `.env.local` and `docker-compose.yml`; backups of
+- the stack `.env`, its `.env.local`, a `docker-compose.override.yml` (or
+  `.yaml`) and `docker-compose.yml`; backups of
   `deploy/prod` also include the repository runtime inputs the compose file
   reaches through `../../` (today `services/dns/cdn-domains.txt`);
 - Docker named volumes of the compose project, including those of stopped
-  containers. The cache volume is only archived in `--full` mode;
+  containers, and with them the snapshots of section 6. The cache volume is
+  left out: it only names the cache directory, which `--full` packs;
 - `image-revisions.txt`;
 - PowerDNS state (named volumes, `LANCACHE_STATE_DIR`, optional `PDNS_DIR` and
   `PDNS_FILTER_STATE_DIR`, legacy directories below `/srv/lancache`);
@@ -563,43 +586,69 @@ The manifest includes these paths when they exist:
   `/srv/lancache/cachehamster`).
 
 Not part of the manifest: the central log directory (`SYSLOG_NG_LOG_DIR`, or
-`LANCACHE_STATE_DIR/syslog-ng`), because it is rotated application output, and
-the snapshot volumes of section 6. Back up the logs manually when they have to
-survive a host migration.
+`LANCACHE_STATE_DIR/syslog-ng`), because it is rotated application output. Back
+up the logs manually when they have to survive a host migration.
 
 `backup` stops the compose stack before it copies mutable databases and
 restarts it afterwards. Staging directories get restrictive permissions and are
 removed when a copy fails. A destination inside a path being backed up is
-rejected.
+rejected. When the archive is written but the stack does not run healthy again,
+the archive stays and `backup` ends with exit status 1.
 
 ### 7.4 Restore
+
+`restore` first unpacks the archive and checks it: the volume archives must be
+readable, and a copy of the archived settings must pass the same migration and
+compose check that end the restore. If a check fails, `restore` stops before it
+touches the running stack or any file.
 
 `restore` restores what the archive captured, including the shape `.env` had at
 backup time. After restoring files and volumes it:
 
-1. migrates an archived quickstart install into `deploy/prod` (the migration
-   `update` performs);
-2. converges `.env` through the path `update` uses (`migrate_env_for_update`,
+1. converges `.env` through the path `update` uses (`migrate_env_for_update`,
    then `validate_compose_config`);
-3. starts the stack.
+2. starts the stack if it ran before the restore.
+
+For the backup of a secondary, step 1 only validates; the migration is for
+primaries.
 
 Further behavior:
 
+- A state directory (PowerDNS, Kea, CA, chrony, CacheHamster) gets exactly the
+  files of the backup. Files there that differ, or that the backup does not
+  have, move to `<directory>.pre-restore-<UTC-timestamp>`; nothing is deleted,
+  remove that directory when you no longer need it. Cached files stay in place.
+  A state directory that has the cache directory inside it is only written over.
+- A volume that does not exist gets the labels Docker Compose would give it.
+- A `.env` at the target that cannot be read, for example with a quote that does
+  not end in its line, stops each command that needs it before any change; `debug`
+  and `create-logs-for-issue` go on. The message names file, line and key: correct
+  that line, or move the file away and run `restore`. Without a `.env`, `restore`
+  removes the containers of that directory itself; volumes stay.
+- A backup of a v0.3 stack is restored as it was, without `[install-dir]` into
+  the directory it came from. `setup.sh update <that directory>` then brings it
+  to the current version.
 - An already converged backup is a no-op for the convergence; existing matching
   values are not rewritten.
 - An already valid `LANCACHE_IMAGE_TAG` (`sha-*` or `vX.Y.Z`) is kept as
   restored and not re-resolved against `LANCACHE_IMAGE_CHANNEL`. A restore after
-  a bad channel image therefore starts the previous tag. `update` does
-  re-resolve the channel, because that is how a channel install picks up new
-  images.
+  a bad channel image therefore starts the previous tag. The stored
+  `LANCACHE_IMAGE_REF_*` pins stay, too, even when the tag names another
+  release: the stack runs the images it ran when the backup was made. The same
+  holds after a failed `update`. `update` does re-resolve the channel, because
+  that is how a channel install picks up new images.
 - If the archive has no `.env.local`, an existing `.env.local` at the target is
   renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
   alone takes effect. The renamed file is never deleted. An archive of v0.4.0
   holds all settings in `.env.local`; restore renames it to `.env`.
+- A compose override at the target that the backup does not have is renamed the
+  same way. Backups made before overrides were recorded cannot tell; then the
+  override stays in use and `restore` prints a warning.
 - Without Docker or Compose for the target, a config-only restore still works;
   the compose validation and the stack start are skipped with a warning. Docker
   is required when the archive contains volume payloads.
-- If convergence or validation fails, `restore` fails closed: it keeps the
+- If convergence or validation still fails after the files were restored,
+  `restore` fails closed: it keeps the
   restored files and volumes as restored and leaves the stack **stopped**. Fix
   `.env`, then run `setup.sh update [install-dir]`.
 - `restore` refuses when another install directory still has containers for the
@@ -609,6 +658,23 @@ Further behavior:
   allowed; remove the old project's volumes first if they are no longer needed.
 - Install paths of the archive are remapped to the `[install-dir]` argument,
   and matching absolute paths in the restored runtime env file are rewritten.
+
+On a new host, put the code where it was on the old host, for example in
+`/opt/lancache-ng/nightly`, and add the IPs of the stack to the host. Then:
+
+```bash
+sudo /opt/lancache-ng/nightly/setup.sh install-requirements
+sudo /opt/lancache-ng/nightly/setup.sh restore <backup archive> /opt/lancache-ng/nightly/deploy/prod
+```
+
+Without the second argument, the setup.sh of a channel dir restores into its
+own `deploy/prod`. Any other setup.sh refuses before it changes anything and
+names these steps.
+
+The stack stays stopped. With systemd or OpenRC, `restore` writes the host
+services, enables them for the next boot and prints the commands that start the
+stack now. For a v0.3 backup these steps are the same, but `restore` writes no
+host services; run `setup.sh update <directory of the v0.3 stack>` after it.
 
 ### 7.5 Roll back after a failed update
 
@@ -635,15 +701,17 @@ If a scheduled automatic update caused the failure, disable it first
 `setup.sh install`), so the same update is not retried while you investigate.
 
 To roll back to a different revision than the one in the backup, read
-`image-revisions.txt` inside the archive, set `LANCACHE_IMAGE_TAG` to the wanted
-`sha-<full-sha>`, release candidate or `vX.Y.Z` tag, and run
+`image-revisions.txt` inside the archive. Each line names a container, the
+commit its image was built from, the image and its ID. Set `LANCACHE_IMAGE_TAG`
+to the wanted `sha-<full-sha>`, release candidate or `vX.Y.Z` tag, and run
 `setup.sh update [install-dir]`.
 
 ### 7.6 Test restores
 
 Restore periodically on a spare host or VM, then check:
 
-1. the stack is running (`restore` starts it after a successful convergence);
+1. the stack is running (`restore` starts it only if it ran before; on a new
+   host start it with `setup.sh compose [install-dir] up -d`);
 2. DNS answers on port 53;
 3. the Admin UI answers on port 8080 (`UI_LISTEN_PORT`);
 4. HTTP cache traffic works on port 80;
@@ -678,11 +746,12 @@ The `proxy` service publishes its ports on Docker's default bridge network
 The SOT sets `docker_userland_proxy: false`. `setup.sh install` and `setup.sh
 update` apply it to `docker_daemon_json` (`ensure_docker_userland_proxy`) after
 a confirmation and restart Docker once; without a terminal they leave Docker
-unchanged. With `userland-proxy: true` (Docker's default) published ports go
-through `docker-proxy`. Unverified: `docker-proxy` may
-present the container with a rewritten source address, which would turn the
-source-address allowlist `PROXY_ALLOWED_CLIENT_CIDRS` into an all-or-nothing
-filter instead of a per-client filter. The test below decides it.
+unchanged. The old file stays beside it as `daemon.json.pre-userland-proxy-<UTC
+time>`. With `userland-proxy: true` (Docker's default) published ports go
+through `docker-proxy`. Unverified: `docker-proxy` may present the container
+with a rewritten source address, which would turn the source-address allowlist
+`PROXY_ALLOWED_CLIENT_CIDRS` into an all-or-nothing filter instead of a
+per-client filter. The test below decides it.
 
 Test on a deployment host, not on a busy shared runner: the change needs a
 Docker daemon restart that stops every running container.

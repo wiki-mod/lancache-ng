@@ -56,6 +56,9 @@ Run this on a Linux machine inside your network:
 curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
 ```
 
+This command needs `curl`, `bash` and `sudo`. A minimal system may lack them;
+on Alpine run `apk add bash curl` as root first and leave out `sudo`.
+
 The setup script guides you through the installation. If required tools are missing, it installs them, such as Docker, curl and git, through the host package manager (apt, dnf, yum, pacman or apk) without a question and prints one "Installing requirements" line with the package names.
 It is a pull-only installer: it resolves and pulls prebuilt first-party images,
 so Redis-backed sccache, distcc and other build accelerators do not affect
@@ -71,7 +74,7 @@ It can:
 - ask for the cache server IP
 - ask whether to enable HTTPS caching (default: on); only then ask for a second LAN IP
 - ask for cache directory and cache size
-- optionally enable scheduled automatic updates (a host systemd timer)
+- optionally enable scheduled automatic updates (a systemd timer or an OpenRC service of the host)
 - create pre-update rollback backups
 - create config-only or full backups
 - restore setup-script backups
@@ -89,11 +92,12 @@ Default installation path:
 /opt/lancache-ng/latest     code of the latest channel (master)
 /opt/lancache-ng/nightly    code of the nightly channel (current_dev)
 /opt/lancache-ng/current    link to the channel that runs
+/opt/lancache-ng/setup.sh   starts current/setup.sh
 ```
 
 One stack runs at a time: both channels use the same ports and data.
-`nightly` is experimental: untested daily builds that may break the stack;
-it is not for production use.
+`nightly` is pre-stable: tested daily builds of the next version. They can
+still break the stack; use `latest` for production.
 
 After setup, open the Admin UI:
 
@@ -332,25 +336,41 @@ sudo /opt/lancache-ng/current/setup.sh update
 
 The update command can:
 
+- check the new code with a copy of your settings and pull its images beside the
+  running stack first; if that fails, nothing is changed
 - create a config-only rollback backup before changing the stack
 - pull the current repository state
 - update the compose file
 - pull newer images
 - restart the Admin UI first and verify it is healthy (it writes the configs the
   other services wait for), then restart the others and verify the whole stack
-- automatically roll back to the pre-update backup if that health check fails
+- automatically roll back to the pre-update backup if a later step or that health
+  check fails, or if you stop the update before the new start
 - move the stack to the other code directory when the channel changed
   (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
   `/opt/lancache-ng/current/deploy/prod/.env`, or
   `sudo LANCACHE_IMAGE_CHANNEL=nightly /opt/lancache-ng/current/setup.sh update`);
   the moved `.env` keeps the new channel, and a failed move points
-  `/opt/lancache-ng/current` back. `nightly` is experimental and not for
-  production; `setup.sh` warns when it is selected
+  `/opt/lancache-ng/current` back and starts the old stack again. The release
+  v0.4.0 does not take over a stack of newer code; a switch to it ends that way.
+  `nightly` is pre-stable and not for production; `setup.sh` warns when it is
+  selected
 - move an old install cloned straight into `/opt/lancache-ng` to
   `/opt/lancache-ng/latest` or `/opt/lancache-ng/nightly`; only its unchanged
   code files are removed afterwards, its data stays. If that old checkout
   still has an older `setup.sh`, run `sudo git -C /opt/lancache-ng pull` once
   first, then `sudo /opt/lancache-ng/setup.sh update`
+- bring a stack of v0.3 to the current version, with its password, DNS records,
+  own cache domains, DHCP data, CA and cache. Do not pull the old checkout
+  first; run the current `setup.sh` instead, with the install directory at the
+  end if it is not `/opt/lancache-ng`:
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- update
+  ```
+
+  If the new stack does not become healthy, or if you stop the update, the v0.3
+  stack comes back and runs again. Its old Docker volumes are kept
 
 Setup and update always consume prebuilt runtime images. They do not build the
 production stack locally, so host-side build acceleration is never a runtime
@@ -399,8 +419,9 @@ Compose. The interactive installer asks which channel to use, defaulting to
 - `latest` (default) is the channel from `master`, promoted after the full
   release validation gate; release tags `vX.Y.Z` move it.
 - `nightly` is built from `current_dev`'s tip once a day plus on-demand
-  (formerly `edge`). It is experimental, may break the stack and is not for
-  production; `setup.sh` warns on install and on every update.
+  (formerly `edge`). It is pre-stable: a build becomes `nightly` only after the
+  whole stack started and passed its checks in the CI. It can still break and is
+  not for production; `setup.sh` warns on install and on every update.
 - There are only these two channels. To run one fixed release instead, set
   `LANCACHE_IMAGE_TAG` to a release tag (`vX.Y.Z`, `vX.Y.Z-rc.N`) or
   `sha-<40-hex commit SHA>`; it pins all stack services to that immutable tag
@@ -426,8 +447,40 @@ for example to validate a pre-release branch:
 curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
 ```
 
-A checkout on a branch that is no channel branch installs from where it is,
-with a warning.
+That code must contain the commit the channel's images were built from;
+otherwise the installer stops. To run older code, set `LANCACHE_IMAGE_TAG` to
+its release tag instead: it picks code and images together. A ref and an image
+tag that name different code are refused.
+
+Without a ref, code and images always belong together: when the published images
+of a channel are older than the newest code of its branch, the installer takes
+the code those images were built from. A later `update` brings both forward.
+
+The ref also counts for `update`, for example to try a pre-release on a running
+stack. When the new code does not become healthy, the code from before runs
+again:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=<ref> bash -s -- update
+```
+
+A branch stays: an `update` without a ref leaves its code alone. Name the
+branch of its channel as the ref, `master` for `latest` or `current_dev` for
+`nightly`, to let it follow the channel again. A tag or a commit counts for
+that one run only: the next `update` without a ref takes the code of the channel
+again, and so does a [scheduled one](#scheduled-automatic-updates) once the
+channel has new images. To stay on one release, set `LANCACHE_IMAGE_TAG`.
+
+`setup.sh install` from a checkout or a release archive takes that code as it
+is: it copies it into the channel's directory and downloads no other code. The
+checkout has to fit the chosen channel or `LANCACHE_IMAGE_TAG`, and changes in
+it have to be committed. A release archive needs `LANCACHE_IMAGE_TAG` set to
+its release. An install that already runs from its own checkout stays there.
+
+Channel, image tag and ref must name the same code. `setup.sh` stops before it
+changes the stack when `LANCACHE_IMAGE_TAG` names another channel than
+`LANCACHE_IMAGE_CHANNEL`, when `LANCACHE_SETUP_GIT_REF` and a fixed image tag
+name different code, or when the ref is the branch of another channel.
 
 ## Debug information
 
@@ -685,6 +738,9 @@ configuration, and the watchdog then restarts `dns` and `proxy`:
 sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
 ```
 
+A secondary DNS node follows the domains of the Admin UI, not this file. With
+a secondary, use the Admin UI.
+
 Only add domains you understand.  
 Wrong domains can break downloads or route traffic that should not be cached.
 
@@ -705,11 +761,10 @@ syslog; there each secondary has its own log, `LanCache-NG-dns-<name>`.
 
 Setup example:
 
-Run it as root, in a terminal (`bash <(curl …)` keeps the terminal for the
-questions; `curl … | bash` would not):
+Run it in a terminal; it asks for each required value that no option gives:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- secondary
 ```
 
 The registration token is generated during primary setup and stored in the primary's `.env`;
@@ -723,20 +778,21 @@ The order is: check, ask, then act.
    (settings below the state root, the host service, or a dns container of
    the primary or another secondary, running or stopped), setup stops at
    once. Then missing requirements are installed (curl, jq, ip, flock, the
-   tools that generate secrets, git, Docker with the Compose v2 plugin, and
-   on Alpine the GNU tools setup.sh uses; the Docker daemon is started, and a
-   change of its userland-proxy setting is asked first) and the container
-   check runs once more.
+   tools that generate secrets, git, Docker with the Compose v2 and Buildx
+   plugins, and on Alpine the GNU tools setup.sh uses; the Docker daemon is
+   started, and a change of its userland-proxy setting is asked first) and
+   the container check runs once more.
 2. Ask: name, primary URL, token, the channel the primary runs and the DNS
    IP of this secondary. setup.sh then reads the primary's settings without
    registering; if the primary has HTTPS, it asks whether this secondary
    supports it and for a second DNS IP of this secondary. Each answer is
    checked at once.
-3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
-   clone the code of the channel as the primary install does, register at the
-   primary, write the `.env` in `deploy/prod` of that checkout (role
-   `secondary`, name, image pins), start only the `dns` service and, with
-   systemd or OpenRC, enable the host services for the start at boot and the
+3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent;
+   `arping`, installed if missing, first checks that no other device in the
+   LAN answers for it), clone the code of the channel as the primary install
+   does, register at the primary, write the `.env` (role `secondary`, name,
+   image pins) in `/opt/lancache-ng/secondary/`, start only the
+   `dns` service and, with systemd or OpenRC, enable the host services for the start at boot and the
    regular check (`lancache.service`, `lancache-converge.timer`). If the
    primary runs another channel than the one chosen, setup stops before it
    writes a file and names the channel to rerun with; the rerun replaces the
@@ -755,7 +811,20 @@ To update a secondary or renew its keys, run `setup.sh secondary --name <name>
 --rotate` on its host (`setup.sh update` refuses a secondary). It takes the
 primary's channel and image pins again and rewrites the secondary's `.env`
 without changing its name. In a terminal, `--rotate` offers the stored values
-(primary URL, bind IPs); only the token is asked again.
+(primary URL, bind IPs); without one it uses them. Only the name and the token
+are needed again.
+
+The settings of a secondary (`.env`, and your own `.env.local` and
+`docker-compose.override.yml`) are in `/opt/lancache-ng/secondary/`; the code
+and the compose file are in `/opt/lancache-ng/current/deploy/prod`. A channel
+switch swaps only the code. A secondary that still keeps its settings in
+`deploy/prod` of its channel is moved by the next `--rotate`; the run after
+that removes the old copies. If a run fails before the new settings are
+complete, is stopped, or the new code does not start, the code and settings
+from before are put back and the previous secondary runs again. Only a
+secondary that was not healthy before the run stays on the new state.
+If you run setup.sh from your own checkout outside `/opt/lancache-ng`, the
+settings stay in `deploy/prod` of that checkout.
 
 A secondary from an older version lives in its own directory `./<name>` with
 its own compose file (also one from 0.3.x). Run the same `--rotate` command
@@ -822,19 +891,25 @@ changing `.env`, as a `.local` file does in fail2ban:
   them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
   change; the convergence timer does it within 5 minutes.
 - `setup.sh` and the Admin UI never write `.env.local`. `setup.sh update` names
-  its keys; a `setup.sh` change of such a key warns, `setup.sh reset-sign-in`
-  stops when it sets a sign-in key, and the Admin UI refuses to save it.
+  its keys. `setup.sh update-ip`, `configure-upstream-dns` and `reset-sign-in`
+  stop before any change when it sets a key they would change; the Admin UI
+  refuses to save such a key. `update` still writes such a key to `.env`, so the
+  value is right once `.env.local` is deleted.
 - Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
   with `.env` alone again.
 - `setup.sh install` moves an existing `.env.local` aside to
   `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
-  `.env.local.pre-restore-<UTC time>` when the backup has none.
+  `.env.local.pre-restore-<UTC time>` when the backup has none. When it uses an
+  old key name or names a path that a restore changed, `setup.sh` prints a
+  warning; the change in the file is yours.
 - Backups and `setup.sh create-logs-for-issue` include it.
 
-Up to v0.4.0, `.env.local` held all settings. The first `setup.sh` run of a
-newer version renames a `.env.local` without a `.env` beside it to `.env`, also
-inside a restored v0.4.0 backup. The `setup.sh` of v0.4.0 reads `.env` when no
-`.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
+Up to v0.4.0, `.env.local` held all settings. The first command of a newer
+version that writes settings (`install`, `update`, `restore`, `update-ip`,
+`configure-upstream-dns`, `reset-sign-in`) renames a `.env.local` without a
+`.env` beside it to `.env`, also inside a restored v0.4.0 backup. Commands that
+only read, such as `debug` and `backup`, change no file. The `setup.sh` of
+v0.4.0 reads `.env` when no `.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
 since v0.4.0 takes it as the whole configuration.
 
 ## Manual setup
@@ -856,7 +931,8 @@ cd /opt/lancache-ng/latest
 No env file is tracked. `setup.sh install` writes the untracked settings file
 `deploy/prod/.env` with the values of your installation. Every default value
 lives in `.github/yaml/build-manifest.yml` (`runtime.defaults`) and is baked
-into the images, so `.env` never repeats a default. To set the installation
+into the images, so `.env` never repeats a default: `setup.sh install` leaves out
+every path, size, mode and domain that you accept unchanged. To set the installation
 values by hand, create `deploy/prod/.env` and set at least:
 
 ```env
@@ -871,16 +947,16 @@ LANCACHE_STATE_DIR=/opt/lancache-ng
 # the cache on a separate disk; setup.sh derives it from LANCACHE_STATE_DIR.
 # CACHE_DIR=/opt/lancache-ng/cache
 
-CACHE_MEM_MB=512
-PROXY_SECURITY_MODE=lazy
-PROXY_ALLOWED_CLIENT_CIDRS=
-
-CACHE_MAX_GB=50
+# Optional; set a key only to a value other than its default.
+# CACHE_MAX_GB=<cache size in whole GiB>
+# CACHE_MEM_MB=<RAM for the cache index in MB>
+# PROXY_SECURITY_MODE=strict
+# PROXY_ALLOWED_CLIENT_CIDRS=<client networks>
 
 # First-party service image selector.
 # latest is the channel from master, promoted after the full release
-# validation gate. nightly (formerly called edge) is experimental, may break
-# the stack and is not for production.
+# validation gate. nightly (formerly called edge) is pre-stable: tested daily
+# builds that can still break; not for production.
 # setup.sh resolves a mutable channel to one sha256 digest per image before pull.
 # Set LANCACHE_IMAGE_TAG to a vX.Y.Z or sha-<40 hex> tag only for a fixed install.
 LANCACHE_IMAGE_REGISTRY=ghcr.io
@@ -906,8 +982,8 @@ The Admin UI keeps snapshots of the Kea DHCP configuration (`KEA_SNAPSHOT_KEEP`,
 `master`) is the install default (SOT `release.install_channel`). On update, a
 former channel name in `.env` is rewritten to its current channel; a
 retired name stops the update with its reason. `nightly` (formerly `edge`) is
-built daily from `current_dev`; it is experimental, may break the stack and is not for
-production, and `setup.sh` warns on install and on every update with it.
+built daily from `current_dev` and tested before it moves; it is pre-stable, can still
+break and is not for production, and `setup.sh` warns on install and on every update with it.
 `setup.sh` resolves a mutable channel by reading every first-party image's
 channel digest twice while no promotion runs, and writes each image as
 `LANCACHE_IMAGE_REF_<NAME>=<image>@<digest>`, which Docker Compose pulls
@@ -945,9 +1021,9 @@ SECONDARY_REGISTRATION_TOKEN=<generate-a-secret>
 
 ### Secret generation and persistence
 
-Secrets in `.env` follow a simple rule: they are generated once on first install (or first update), and never rotated by later updates as long as a real value already exists. The `setup.sh` script provides a `get_or_generate_secret` helper that checks each secret key:
+Secrets in `.env` follow a simple rule: they are generated once on first install (or first update), and never rotated by later updates as long as a real value already exists. The `setup.sh` script checks each secret key (`ensure_secret_env_key`):
 
-- If the value is a placeholder (empty, containing `change_me`, starting with `changeme` or `your_`, ending in `_here`, or in angle brackets such as `<generate-a-secret>`), a new secret is generated.
+- If the value is a placeholder (empty, containing `change_me`, starting with `changeme` or `your_`, ending in `_here`, of the form `lancache_..._secret`, or in angle brackets such as `<generate-a-secret>`), a new secret is generated.
 - If a real value is already present, it is preserved unchanged — even across multiple updates.
 
 Secret formats vary by key, not by naming suffix — despite the `*_KEY`/`*_PASSWORD` names, generation kind is assigned per key in `setup.sh`, and the two families are not generated the same way as each other:
@@ -959,11 +1035,10 @@ Secret formats vary by key, not by naming suffix — despite the `*_KEY`/`*_PASS
 
 Store your actual secret values securely if you need to rotate them manually. The setup script will not regenerate them unless you explicitly delete or clear the `.env` entry.
 
-Create directories:
+Create the cache directory; Docker creates the other data directories itself:
 
 ```bash
-mkdir -p /opt/lancache-ng/{cache,ca,kea,ntp,pdns,pdns-filter-state,cachehamster,syslog-ng}
-chown 10001:10001 /opt/lancache-ng/syslog-ng
+mkdir -p /opt/lancache-ng/cache
 ```
 
 Start the stack. Plain `docker compose` fails: the compose file needs the SOT

@@ -9,7 +9,7 @@ months. The state of single items is in the GitHub issues and milestones.
 | --- | --- |
 | Version | Before `1.0.0`; support window in `SECURITY.md` |
 | Stable channel | `latest`, built from `master` |
-| Experimental channel | `nightly`, built from `current_dev` |
+| Pre-stable channel | `nightly`, built from `current_dev` |
 | Development branch | `current_dev` |
 | Deployment profile | One profile, `deploy/prod/` |
 

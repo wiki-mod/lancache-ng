@@ -2,7 +2,7 @@
 
 This policy defines how every document under `docs/` and the files `ROADMAP.md`,
 `MAINTAINERS.md`, `GOVERNANCE.md` and `CODE_OF_CONDUCT.md` are audited against the code, the tracking items and `AGENTS.md`. It applies
-to each file that carries the section "Howto audit this file".
+to each file that carries the section "Howto audit this file". Section 12 applies it to `setup.sh`.
 
 ## Contents
 
@@ -17,12 +17,13 @@ to each file that carries the section "Howto audit this file".
 9. [Section in each document](#9-section-in-each-document)
 10. [Special deviations](#10-special-deviations)
 11. [Audit record](#11-audit-record)
+12. [Audit of setup.sh](#12-audit-of-setupsh)
 
 ## 1. Scope
 
 | Item | Value |
 | --- | --- |
-| Audited | Every `docs/**/*.md` file, `ROADMAP.md`, `MAINTAINERS.md`, `GOVERNANCE.md` and `CODE_OF_CONDUCT.md` |
+| Audited | Every `docs/**/*.md` file, `ROADMAP.md`, `MAINTAINERS.md`, `GOVERNANCE.md` and `CODE_OF_CONDUCT.md`; `setup.sh` with section 12 |
 | Reference | The code and configuration of the audited commit |
 | Result | Each statement is supported by evidence or removed |
 
@@ -167,6 +168,49 @@ The commit that changes the document records:
 | Search before and after | Files referenced by `SEARCH-BEFORE` and `SEARCH-AFTER` |
 | Checks | The file referenced by `CHECKS`, with exit status per check |
 | Confirmation | The sentence required by `AG-CODE-011` |
+
+## 12. Audit of setup.sh
+
+Sections 2, 3, 6, 8 and 11 apply. The audited object is the complete
+`setup.sh` of one commit, unchanged parts included
+(`git show <commit>:setup.sh > cand.sh`). The checks below replace steps 2 to 8
+of section 4. A command is a search aid: every hit is read and assessed.
+`setup.sh` runs only in a disposable container, never on the host of the
+auditor.
+
+Rules to read in full in addition to section 2: `AG-CODE-012`, `AG-CODE-014`,
+`AG-VAL-004`, `AG-VAL-007`, `AG-VAL-030`, `AG-VAL-032`, `AG-OP-006` to
+`AG-OP-011`, `AG-DOC-011`.
+
+| Check | Met when | Search aid |
+| --- | --- | --- |
+| Style | Comments follow `AG-CODE-012`, names `AG-CODE-014`; no other style source exists | `ci.sh check comments` |
+| Layout | Central values stand before the functions; the dispatcher is the last block | `grep -nE '^([A-Z_]+=\|case )' cand.sh` |
+| Scope | A variable written in a function is `local` or an upper-case global | `grep -nE '^\s*local ' cand.sh` |
+| SOT values | A port, path, name or default with a key in `.github/yaml/build-manifest.yml` is read with `lancache_sot_value` or `prod_env_default` | `grep -nE 'lancache_sot_value\|prod_env_default' cand.sh` |
+| Static checks | `bash -n`, `shellcheck --norc -x --enable=all --severity=style` and `ci.sh check comments shell-guards` (one call each) end with exit status 0, without a suppression | exit status |
+| Failures | Each command that can fail handles its failure in the same statement; `setup.sh` runs without `set -e` | `grep -nE '2>/dev/null\|2>&1' cand.sh` |
+| "Nothing was changed" | The message is printed only where it is true | `grep -niE 'nothing was' cand.sh` |
+| Output and questions | Messages go through `print_step`, `print_ok`, `print_warn`, `print_error`, `print_skip` and `die`; questions through `ask` and `confirm` | `grep -n '/dev/tty' cand.sh` |
+| Dispatcher | Each command has one line with its needs, flags and words; each command that is not marked `raw` there has a help text | `grep -n 'run_command "' cand.sh` |
+| One owner | Every pair of functions, messages and direct tool calls with the same job is merged or has a stated reason | function list, equal lines, tool calls |
+| Order | A command checks first, secures the state second and changes it last | read each `cmd_` function |
+
+Probes in a container with its own init and Docker, for each command whose
+code changed:
+
+| Probe | Expected |
+| --- | --- |
+| `--help` of every command | no changed file |
+| an unknown command | an error and an exit status other than 0 |
+| a failure at the last step | the state from before, or the message says what is left |
+| a second run without a change | no restart, no changed file |
+| an interrupt at a question, before and while the services start | the state that `docs/combined-release-and-checklist.md` names for the command (sections 10.11 and 11.2); for a command it does not name: the state from before, or the message says what is left |
+| output redirected to a file | no colour codes |
+| `curl \| bash` with and without a terminal | questions from the terminal; without one a clear error |
+
+An exception needs the approval of the maintainer and the fields of
+`AG-DOC-011`. There is none.
 
 ## Howto audit this file
 

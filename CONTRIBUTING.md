@@ -282,7 +282,7 @@ the SOT (`services`, `build_toolchain`, `base_images`, `release`).
 
 - first-party runtime images are promoted as one stack set
 - `latest` is the channel from `master`; release tags `vX.Y.Z` move it
-- `nightly` is the experimental channel from `current_dev`, moved daily and on
+- `nightly` is the pre-stable channel from `current_dev`, moved daily and on
   demand by `.github/workflows/nightly.yml` after validation, never rebuilt
   there
 - release candidates are `vX.Y.Z-rc.N` GitHub prereleases

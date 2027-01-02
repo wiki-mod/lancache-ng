@@ -209,7 +209,7 @@
   "last": "Last",
   "last_3_jobs": "Last 3 jobs",
   "later_start_by_hand": "Later (start by hand)",
-  "latest_is_the_tested_release_nightly": "latest is the tested release. Nightly is the experimental build from current_dev; it can be broken and is not for production.",
+  "latest_is_the_tested_release_nightly": "latest is the stable release. nightly is the pre-stable build of the next version; it is tested but can still break and is not for production.",
   "leading_dot_matches_every_subdomain_like": "(leading dot) matches every subdomain, like",
   "lease_time_control": "Lease time control",
   "lease_time_s": "Lease time (s)",

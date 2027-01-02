@@ -65,7 +65,7 @@ first-party image, moved together by one promotion.
 | Tag | Meaning | Mutability |
 | --- | --- | --- |
 | `sha-<full-sha>` | One source commit; always the full 40-hex SHA (SOT `release.tag_commit`) | Immutable |
-| `nightly` | `current_dev`, moved by `nightly.yml`; experimental, not for production | Mutable |
+| `nightly` | `current_dev`, moved by `nightly.yml` after validation; pre-stable, not for production | Mutable |
 | `vX.Y.Z-rc.N` | Release candidate | Immutable |
 | `vX.Y.Z` | Release | Immutable |
 | `latest` | `master`; release tags `vX.Y.Z` move it (SOT `release.install_channel`) | Mutable |
@@ -302,7 +302,7 @@ accelerators are not part of the install contract.
 
 | Situation | Behavior |
 | --- | --- |
-| fresh install | `latest` (SOT `release.install_channel`); `nightly` is offered with an experimental warning, shown again on every update |
+| fresh install | `latest` (SOT `release.install_channel`); `nightly` is offered with a warning that it is pre-stable, shown again on every update |
 | release archive | its own `vX.Y.Z` or `vX.Y.Z-rc.N` tag |
 | `setup.sh update` | keeps the selected channel and refreshes the resolved `LANCACHE_IMAGE_TAG` |
 | migration | adds missing image selector values |
@@ -549,8 +549,9 @@ itself. `ping`, `ss` or an open port alone never prove DNS or proxy health
    command `setup.sh` only prints its usage. A real install needs root. Set
    `LANCACHE_IMAGE_CHANNEL` and `LANCACHE_IMAGE_TAG` only as a per-command
    environment prefix on this one invocation, never exported process-wide.
-4. Expect `Stack started`; `Failed to pull required container images` is the
-   documented failure.
+4. Expect `Stack started`; `Failed to pull the images` is the
+   documented failure. The last lines name the token a secondary registers
+   with, the one in `.env`, and commands of `current/setup.sh`.
 5. Check that all five containers (`services`, `proxy`, `dns`, `dhcp`, `ui`)
    are healthy.
 
@@ -607,7 +608,7 @@ Further requirements:
   | Case | Input | Pass |
   | --- | --- | --- |
   | none | `DNS_UPSTREAM_SERVERS` empty | a public name resolves from the root servers |
-  | change | `configure-upstream-dns` with a LAN resolver for zone `.` | the three keys are in the local env file, `dns` is recreated, the liveness check (`dns_upstream_is_live`) succeeds and a private name of that resolver answers |
+  | change | `configure-upstream-dns` with a LAN resolver for zone `.` | the three keys are in the local env file, `dns` is recreated, the liveness check (`dns_upstream_is_live`) succeeds and a private name of that resolver answers; `.env` gets no `DNS_LOCAL_REVERSE_ZONES` line when the answer to that question is the default |
   | DNSSEC kept | as change, private zone unsigned, `DNS_UPSTREAM_UNSIGNED_ZONES` empty | the private name gives `SERVFAIL`; `dnssec-failed.org` gives `SERVFAIL` |
   | unsigned zone | as before, `DNS_UPSTREAM_UNSIGNED_ZONES=<private zone>` | the private name answers; `dnssec-failed.org` still gives `SERVFAIL` |
   | loop | `127.0.0.1` or `IP_HTTP` | the entry is rejected, no upstream resolver is used and public names resolve as in none |
@@ -706,7 +707,7 @@ With a real primary and at least one real secondary on another host
 
 | Case | Input | Pass |
 | --- | --- | --- |
-| set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and its recursor answers every LAN name |
+| set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and its recursor answers every LAN name. Without a terminal and with `LANCACHE_IMAGE_TAG=nightly` alone it runs the nightly channel |
 | transfer | NOTIFY from the primary; an AXFR without TSIG | the TSIG-signed AXFR runs; the unsigned AXFR is refused |
 | records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursor, with and without `IP_HTTPS`, answers it at the latest when the cached answer expires: after the record TTL (`DNS_RECORD_TTL`, raised to at least `RECURSOR_MINIMUM_TTL_OVERRIDE`), for a name that did not exist before after `RECURSOR_MAX_NEGATIVE_TTL` |
 | zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursor answers the new names and no longer the removed ones |
@@ -717,8 +718,8 @@ With a real primary and at least one real secondary on another host
 | address change | change a secondary's address in the Admin UI | its health is checked at the new address |
 | removal | remove a secondary in the Admin UI | it no longer appears on the dashboard; the others keep working |
 | monitoring | two secondaries on other hosts; delete one zone on the first, stop the second, keep a zone on the first that the primary removed | the Admin UI secondary health and the watchdog alarm name the first secondary with the missing and the extra zone, report the second as unreachable, and keep checking the first |
-| same-host guard | `setup.sh secondary --name lancache-ng` on a primary host | the command stops; the primary keeps running unchanged |
-| update | `setup.sh update` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
+| same-host guard | `setup.sh secondary --name lancache-ng` on a primary host, and on a host with a stopped stack of v0.3 in `/opt/lancache-ng`, started in that directory | the command stops and names the install; the primary keeps running unchanged |
+| update | `setup.sh secondary --name <name> --rotate` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
 | update from 0.3.x | a secondary of v0.3.x (bound to its primary over NATS) after the primary was updated | `setup.sh` leads the operator through the migration; the secondary ends with every zone of the primary |
 | own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both DNS IPs of the secondary answer its names with the AD flag, without an NTA for the ending |
 
@@ -730,7 +731,7 @@ With a real primary and at least one real secondary on another host
 | Container health on the dashboard | stop a monitored container and wait one watchdog round; its entry turns unhealthy (`GET /api/status`) and healthy again after a restart; a stale or missing status renders as stale or unavailable, never as the last known color |
 | Cache resize | change `CACHE_MAX_GB` on the Setup page; the ui writes it into `.env`, and the next `lancache-converge.timer` run recreates the proxy, whose environment changed. Pass: `docker exec <proxy container> nginx -T` shows the new `max_size=` on `proxy_cache_path`; an HTTP `200` or `303` from the form is not the proof |
 | Self-restart | `POST /api/restart-ui` (restart button) has the watchdog restart the ui container. Pass: `docker inspect --format '{{.State.StartedAt}}' "$(docker compose -f deploy/prod/docker-compose.yml ps -q ui)"` is later, and the page reloads once the ui answers its health route again (checked every `APPLY_HEALTH_POLL_SECONDS`, at most `APPLY_HEALTH_WAIT_SECONDS`); a refused restart shows its error and frees the button |
-| One settings file | a change on the Setup page changes only its own line in `.env`; comments and other keys stay. After `setup.sh install` with "Overwrite? y" the wizard answers apply. `setup.sh update` of an install that still has `lancache-ui-settings.env` moves its values into `.env` (`UI_USER` and `UI_PASSWORD_HASH` as `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH`) and keeps a copy as `.merged`; the file stays for a rollback, and a later update merges only lines it changed since |
+| One settings file | a change on the Setup page changes only its own line in `.env`; comments and other keys stay. After `setup.sh install` with "Overwrite? y" the wizard answers apply, also after the next update; an old `config/prod/<service>.local.env` is renamed to `<file>.pre-install-<UTC time>` and git lists no new file. `setup.sh update` of an install that still has `lancache-ui-settings.env` moves its values into `.env` (`UI_USER` and `UI_PASSWORD_HASH` as `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH`) and keeps a copy as `.merged`; the file stays for a rollback, and a later update merges only lines it changed since |
 | Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config` differs from the run without the file in exactly that value; a Setup page save of `CACHE_MEM_MB` is refused and names `.env.local`; `setup.sh update` names the key. Deleting the file gives the first output again. An install of v0.4.0 (only `.env.local`) has `.env` and no `.env.local` after its first `setup.sh` run, with the same `compose config` apart from `LANCACHE_SETTINGS_FILE` |
 | Start and stop of a container | the beam bar posts `{"state": "running"}` or `{"state": "stopped"}` to `POST /api/container/{service}`. Pass: a stopped service is listed as stopped by the user, the others stay healthy, Start brings it back; `docker stop` of any of the five containers returns within a few seconds and `docker inspect --format '{{.State.ExitCode}}' <container>` is `130`; `137` means Docker killed `openrc-init` after the grace time |
 
@@ -772,8 +773,8 @@ and reads its Docker health each round (`CHECK_INTERVAL`).
   Admin UI statistics show no new traffic.
 - Silent log loss: when logs arrive but no file is written, the watchdog
   reports a finding (`log_writing`). Live check: make the log root unwritable
-  for syslog-ng and confirm the finding. `setup.sh` pre-creates and chowns the
-  log root on a fresh install.
+  for syslog-ng and confirm the finding. Docker creates the log root at the
+  first start; syslog-ng runs as root and creates one directory per service.
 
 ### 10.9 Resource release
 
@@ -804,9 +805,56 @@ and the service is not stopped by the user; `NTP_UPSTREAM_SERVERS` and
 
 ### 10.11 `setup.sh update`
 
-A `setup.sh` without its channel code next to it (fetched alone) first clones
-that channel and continues with the channel's `setup.sh`, so a v0.3 quickstart
-install is migrated. `setup.sh update` (`cmd_update`, `perform_stack_update_flow`) captures a health
+A `setup.sh` that is not the one beside the stack, fetched alone or from another
+checkout, hands the command to that one (`hand_to_stack_code`). Only a stack
+without a `setup.sh` of its own that can run compose (v0.3) is moved by the code
+of its channel, which is cloned first. Check on a host with the previous
+release, once with the same channel and once with another one:
+
+- `curl … | sudo bash -s -- update` names the `setup.sh` of the stack, ends with
+  exit 0 and keeps the secrets;
+- new code whose start fails: the old release runs again, `current`, code and
+  timer are as before, only the settings files from before are there, and the
+  next `update` with working code ends with exit 0;
+- `curl … | sudo LANCACHE_SETUP_GIT_REF=<ref> bash -s -- update`, once with code
+  that starts and once with code that does not: exit 0, or the code, `.env` and
+  timer from before with a healthy stack;
+- `setup.sh install` over the stack, once for the same and once for another
+  channel, ended with "Overwrite?" no: `current`, the code of both channels and
+  `.env` are unchanged;
+- `update` of a v0.4.0 stack with `LANCACHE_IMAGE_TAG=v0.4.0` in its settings:
+  exit 1, the message names that key, and the stack of v0.4.0 is healthy with
+  the same settings. With the value that the message names, the next `update`
+  ends with exit 0. With the tag of a release that has no images instead: exit
+  1, and the stack runs the images of v0.4.0 again;
+- `curl … | sudo LANCACHE_IMAGE_TAG=v0.4.0 bash -s -- install` on a new host: it
+  ends, and the code and the images are those of v0.4.0.
+
+When a release is merged into `master` and its images are not published yet, run
+`curl … | sudo bash -s -- install` on a new host: it installs the previous
+release with its code, ends, and leaves the checkout on `master`; after the
+images are out, `setup.sh update` brings it to the new release. Stop such an
+install once with Ctrl-C at a question: `current` and the checkout are as before.
+
+A stack of v0.3 (compose file and `.env` in the install directory itself) moves
+into the channel directory by the same steps as a channel switch
+(`switch_channel_dir_and_resume`). On top of them `adopt_v03_settings` fits the
+copied `.env`, `take_over_v03_data` copies three volumes into their directories
+after the old containers are gone, and `retire_v03_stack` removes the old stack
+files once the new stack is healthy. Check it on a host installed with the
+release v0.3.x, with a password, a LAN record, an own cache domain and HTTPS:
+
+- `curl … | sudo bash -s -- update` ends with exit 0; the old password signs in,
+  the record and the own domain resolve, the CA file has the same checksum;
+- a used port 123 on the LAN IP makes the start fail: the old stack runs again
+  with all its containers, `.env` and compose file are unchanged, the old timer
+  is active;
+- the same after a TERM while the data is copied;
+- after `kill -9` at that point a second `update` ends with exit 0;
+- a `.env.local` or a compose override in the old directory stops the update
+  before any change.
+
+`setup.sh update` (`cmd_update`, `perform_stack_update_flow`) captures a health
 baseline, takes a config backup, pulls the checkout and continues on the pulled
 `setup.sh` (`update_repo_and_resume`), migrates `.env`
 (`migrate_env_for_update`), pulls the images and applies the update service by
@@ -835,7 +883,7 @@ before (or has no baseline) and is unhealthy now.
 | What | How | Pass |
 | --- | --- | --- |
 | A service already unhealthy before the update does not roll the update back | bring a stack up with a `docker-compose.override.yml` that makes one service (not `proxy` or `dns`) fail its healthcheck before and after the update; run `setup.sh update` | the update completes with `Proceeding despite service(s) unhealthy before this update started too` |
-| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) regressed from healthy to unhealthy during this update: <service>` and `rollback_stack_update` restores the backup |
+| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) not healthy after this start: <service>` and `rollback_stack_update` restores the backup |
 
 ---
 
@@ -927,11 +975,58 @@ before (or has no baseline) and is unhealthy now.
   `CI-ERROR-RUSTBUILD-0010`; a missing distcc host list or toolchain identity
   still stops it (`CI-ERROR-RUSTBUILD-0021`, `0067`).
 - Two writers of the one settings file (`config::save_edits`, the `setup.sh` env
-  writers under `with_env_lock`) and the merge of the old ui settings file:
+  writers under `with_lock`) and the merge of the old ui settings file:
   section 10.6, row "One settings file", is live only.
+- A `setup.sh` run that fails, gets a signal or meets a second run (`on_exit`,
+  `roll_back_if_stopped`, `with_lock`), and a restore from a damaged
+  archive have no CI check: a ci.bats test is new test code and needs
+  maintainer ACK (AG-CODE-010). Manual check: press Ctrl-C while `setup.sh
+  update` pulls the images; the old stack runs, `.env` and `current` are as
+  before. Press it once `setup.sh update` starts the new services; the new
+  state stays, and the convergence timer finishes it within 5 minutes. Press
+  it at the same point of an update from v0.3; the v0.3 stack runs again, its
+  `.env` and compose file are as before and there is no `current`. Press
+  it while `setup.sh update-ip`, `configure-upstream-dns` or `secondary
+  --rotate` starts the services; the state from before runs again. Press it
+  while `setup.sh reset-sign-in` starts the Admin UI; the sign-in stays off.
+  Press it while `setup.sh backup` copies; the stack starts again and no
+  archive is left. Press it while `setup.sh restore` stops the stack or copies;
+  the stack and the convergence timer stay off, and the messages name both
+  start commands. Run that restore again; it ends with exit status 0, starts
+  nothing and names both commands again.
+  Move `docker-compose.yml` or `.env` of a running stack away and run
+  `setup.sh restore`; its containers are removed before the data is written
+  back, then the stack starts. Press Ctrl-C while a first `setup.sh secondary`
+  registers; the message names the same command. Press it while its container
+  starts; the message names the same command with `--rotate`.
+  Press it while a first `setup.sh install` pulls the images; no `.env` is
+  left, and the next install does not ask "Overwrite?". Update to code of a
+  test origin whose `STACK_TOOLS` names a tool that no package holds, and to
+  code whose first line starts no shell; each ends with exit status 1, with
+  the commit and the settings from before, a healthy stack and the convergence
+  timer on.
+  Start `setup.sh backup` while an update runs; it ends with
+  `/run/lancache-ng.lock is held by: update` and changes nothing; the
+  convergence timer stays on, and its tick skips. Switch the
+  channel to one whose `dns` image does not start; the old channel's stack runs
+  again. Run `setup.sh restore` with a cut-off archive; the stack keeps running.
+  Make a program fail that `setup.sh debug` runs early, for example with a
+  `dirname` in `PATH` that ends with 7; the last line names the command, the exit
+  status and the function, and the exit status is 7. Stop `proxy` from becoming
+  healthy and run `setup.sh backup`; the archive is there and the exit status is 1.
+  Kill `dns` after a change of a zone, then restore a backup whose PowerDNS
+  database has no `-wal` file; `pragma integrity_check` on `pdns.sqlite3` says
+  `ok`, and the files from before are in `<PDNS_DIR>.pre-restore-<time>`.
+  Run `setup.sh reset-to-last-known-good-config stack` while an update runs; it
+  ends with the message about the lock. Set `UI_AUTH_PASSWORD` in `.env.local`
+  and run `setup.sh update` twice; the second run does not change
+  `UI_AUTH_PASSWORD_HASH`.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
   (`DHCP_SUBNET_START`, `DHCP_RELAY_LOCAL_ADDR` in `migrate_env_for_update`
-  and the wizard): section 10.3, row "Empty anchor", is live only.
+  and the wizard): section 10.3, row "Empty anchor", is live only. An update
+  with `DHCP_MODE=kea` and `DHCP_SUBNET_START=192.0.2.5` empties the key and
+  says that it is no address ending in .0. Every other key that holds an address
+  for dnsmasq, for example `DHCP_PROXY_ROUTER=x`, is emptied the same way.
 - The `setup.sh update` health baseline and regression gate: section 10.12 is
   live only.
 - Dockerfile lint (`docker buildx build --call check`) runs in no job; `FROM
