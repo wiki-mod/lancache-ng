@@ -4631,12 +4631,22 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local env_file="$1" password user missing=0
-    if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}"; then
+    local env_file="$1" password user missing=0 stored
+    # What: a plain password in .env.local is only reported
+    # Why: no service reads it; setup.sh never writes there
+    # From: Issue #1683 | PR #2044
+    ! env_raw_assignments UI_AUTH_PASSWORD "${env_file}${OVERRIDE_SUFFIX}" exists only \
+        || print_warn "${env_file}${OVERRIDE_SUFFIX} holds the Admin UI password as plain text, which no service reads. Delete that line there; setup.sh never writes that file."
+    stored=$(env_raw_assignments UI_AUTH_PASSWORD "${env_file}" nonempty only) || exit $?
+    # What: from .env.local only while there is no hash
+    # Why: each new hash has another salt; reruns must not
+    # From: Issue #1683 | PR #2044
+    if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}" \
+        && { [[ -n "${stored}" ]] || ! env_key_has_usable_secret UI_AUTH_PASSWORD_HASH "${env_file}"; }; then
         password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
         set_ui_password_hash "${env_file}" "${password}" || exit $?
         env_keys_write "${env_file}" UI_AUTH_PASSWORD || exit $?
-        print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
+        print_ok "Admin UI password stored as an Argon2id hash; ${env_file} holds no plain text of it"
         return 0
     fi
     # What: drops an empty or placeholder plaintext key
