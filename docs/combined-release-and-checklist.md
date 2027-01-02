@@ -1010,11 +1010,23 @@ before (or has no baseline) and is unhealthy now.
   convergence timer stays on, and its tick skips. Switch the
   channel to one whose `dns` image does not start; the old channel's stack runs
   again. Run `setup.sh restore` with a cut-off archive; the stack keeps running.
+  Make a program fail that `setup.sh debug` runs early, for example with a
+  `dirname` in `PATH` that ends with 7; the last line names the command, the exit
+  status and the function, and the exit status is 7. Stop `proxy` from becoming
+  healthy and run `setup.sh backup`; the archive is there and the exit status is 1.
+  Kill `dns` after a change of a zone, then restore a backup whose PowerDNS
+  database has no `-wal` file; `pragma integrity_check` on `pdns.sqlite3` says
+  `ok`, and the files from before are in `<PDNS_DIR>.pre-restore-<time>`.
+  Run `setup.sh reset-to-last-known-good-config stack` while an update runs; it
+  ends with the message about the lock. Set `UI_AUTH_PASSWORD` in `.env.local`
+  and run `setup.sh update` twice; the second run does not change
+  `UI_AUTH_PASSWORD_HASH`.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
   (`DHCP_SUBNET_START`, `DHCP_RELAY_LOCAL_ADDR` in `migrate_env_for_update`
   and the wizard): section 10.3, row "Empty anchor", is live only. An update
   with `DHCP_MODE=kea` and `DHCP_SUBNET_START=192.0.2.5` empties the key and
-  says that it is no address ending in .0.
+  says that it is no address ending in .0. Every other key that holds an address
+  for dnsmasq, for example `DHCP_PROXY_ROUTER=x`, is emptied the same way.
 - The `setup.sh update` health baseline and regression gate: section 10.12 is
   live only.
 - Dockerfile lint (`docker buildx build --call check`) runs in no job; `FROM

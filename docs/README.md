@@ -558,7 +558,7 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
 | Mode | Content | Use |
 | --- | --- | --- |
 | `--config` (default) | configuration, certificates, secrets and service runtime databases; not the cache payload | before updates, rollback |
-| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy split cache directories, `/srv/lancache/cache` and the volume `<project>_proxy-cache` | new hardware, or when losing cached objects is expensive; can be very large |
+| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy split cache directories and `/srv/lancache/cache`; the volume `<project>_proxy-cache` only names that directory and is not packed a second time | new hardware, or when losing cached objects is expensive; can be very large |
 
 The `update` command creates the config backup before it pulls anything and
 records the running image revisions in it (`image-revisions.txt`) before
@@ -573,7 +573,8 @@ The manifest includes these paths when they exist:
   `deploy/prod` also include the repository runtime inputs the compose file
   reaches through `../../` (today `services/dns/cdn-domains.txt`);
 - Docker named volumes of the compose project, including those of stopped
-  containers. The cache volume is only archived in `--full` mode;
+  containers, and with them the snapshots of section 6. The cache volume is
+  left out: it only names the cache directory, which `--full` packs;
 - `image-revisions.txt`;
 - PowerDNS state (named volumes, `LANCACHE_STATE_DIR`, optional `PDNS_DIR` and
   `PDNS_FILTER_STATE_DIR`, legacy directories below `/srv/lancache`);
@@ -585,14 +586,14 @@ The manifest includes these paths when they exist:
   `/srv/lancache/cachehamster`).
 
 Not part of the manifest: the central log directory (`SYSLOG_NG_LOG_DIR`, or
-`LANCACHE_STATE_DIR/syslog-ng`), because it is rotated application output, and
-the snapshot volumes of section 6. Back up the logs manually when they have to
-survive a host migration.
+`LANCACHE_STATE_DIR/syslog-ng`), because it is rotated application output. Back
+up the logs manually when they have to survive a host migration.
 
 `backup` stops the compose stack before it copies mutable databases and
 restarts it afterwards. Staging directories get restrictive permissions and are
 removed when a copy fails. A destination inside a path being backed up is
-rejected.
+rejected. When the archive is written but the stack does not run healthy again,
+the archive stays and `backup` ends with exit status 1.
 
 ### 7.4 Restore
 
@@ -613,6 +614,12 @@ primaries.
 
 Further behavior:
 
+- A state directory (PowerDNS, Kea, CA, chrony, CacheHamster) gets exactly the
+  files of the backup. Files there that differ, or that the backup does not
+  have, move to `<directory>.pre-restore-<UTC-timestamp>`; nothing is deleted,
+  remove that directory when you no longer need it. Cached files stay in place.
+  A state directory that has the cache directory inside it is only written over.
+- A volume that does not exist gets the labels Docker Compose would give it.
 - A `.env` at the target that cannot be read, for example with a quote that does
   not end in its line, stops each command that needs it before any change; `debug`
   and `create-logs-for-issue` go on. The message names file, line and key: correct
