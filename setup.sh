@@ -12080,23 +12080,13 @@ load_script_dir_sot() {
 # From: Issue #1683 | PR #1912
 render_initial_env() {
     local -n _first="$1"
-    local line key value default
-    while IFS= read -r line; do
-        key="${line%\?}"
-        if is_env_name "${key}"; then
-            value="${_first["${key}"]:-}"
-            validate_env_value "${key}" "${value}"
-            if [[ "${line}" = *\? ]]; then
-                default=""
-                [[ -z "${value}" ]] || default=$(prod_env_default "${key}" "${_first[LANCACHE_STATE_DIR]}") || exit $?
-                line=$(env_row_unless_default "${key}" "${value}" "${default}") || exit $?
-                [[ "${line}" = *=* ]] || line=""
-            else
-                line="${key}=${value}"
-            fi
-        fi
-        printf '%s\n' "${line}"
-    done << 'EOF'
+    local line key value default template secrets
+    secrets=$(managed_secret_rows stack) || exit $?
+    secrets=$(cut -d' ' -f1 <<< "${secrets}") || exit $?
+    # What: the template; @SECRETS@ stands for the SOT list
+    # Why: a new secret must reach the first .env by itself
+    # From: Issue #1683 | PR #2044
+    IFS= read -r -d '' template << 'EOF' || [[ -n "${template}" ]] || return 1
 # What: LAN IP for HTTP; HTTP cached, HTTPS passed on
 # Why: HTTP mode needs no CA certificate
 # From: Issue #1683 | PR #1858
@@ -12176,17 +12166,9 @@ DHCP_PROXY_PXE_BOOT_FILENAME_UEFI
 NTP_ENABLED?
 
 # What: generated secrets; keep them unchanged
-# Why: DHCP, DNS and the Admin UI share these values
+# Why: services, Admin UI and secondaries share them
 # From: Issue #1683 | PR #1858
-KEA_CTRL_TOKEN
-DDNS_TSIG_KEY
-PDNS_API_KEY
-SNMP_COMMUNITY
-
-# What: token for ./setup.sh secondary registration
-# Why: whoever knows it can register a secondary
-# From: Issue #1683 | PR #1858
-SECONDARY_REGISTRATION_TOKEN
+@SECRETS@
 
 # What: 1 = a host service runs ./setup.sh auto-update
 # Why: an update restarts the containers of the stack
@@ -12231,6 +12213,23 @@ UI_SESSION_TTL_SECONDS
 # Why: a loopback address limits access to this host
 # From: Issue #1683 | PR #1858
 EOF
+    template="${template%$'\n'}"
+    while IFS= read -r line; do
+        key="${line%\?}"
+        if is_env_name "${key}"; then
+            value="${_first["${key}"]:-}"
+            validate_env_value "${key}" "${value}"
+            if [[ "${line}" = *\? ]]; then
+                default=""
+                [[ -z "${value}" ]] || default=$(prod_env_default "${key}" "${_first[LANCACHE_STATE_DIR]}") || exit $?
+                line=$(env_row_unless_default "${key}" "${value}" "${default}") || exit $?
+                [[ "${line}" = *=* ]] || line=""
+            else
+                line="${key}=${value}"
+            fi
+        fi
+        printf '%s\n' "${line}"
+    done <<< "${template//@SECRETS@/"${secrets}"}"
 }
 
 # What: walks the wizard; prints its questions, asks none
