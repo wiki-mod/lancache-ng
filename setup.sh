@@ -5971,7 +5971,7 @@ image_digest_into() {
     local -n _digest_ref="$1"
     local _digest_rc=0
     _digest_ref=$(imagetools_inspect "${3:-6}" "$2" --format '{{.Manifest.Digest}}') || _digest_rc=2
-    [[ "${_digest_rc}" = 0 || "${_digest_ref}" != *"not found"* ]] || _digest_rc=1
+    [[ "${_digest_rc}" = 0 || "${_digest_ref}" != *"$2: not found"* ]] || _digest_rc=1
     # What: older Buildx prints a text with a Digest line
     # Why: it ignores the format for a single manifest
     # From: Issue #1683 | PR #2044
