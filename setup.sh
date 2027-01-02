@@ -7062,10 +7062,17 @@ compose_volume_names() {
 # From: Issue #1683 | PR #2017
 copy_with_attributes() {
     local parent left checked=0
-    local -a copy
+    local -a copy exact=()
     if [[ "$1" = --checked ]]; then
         checked=1
         shift
+    fi
+    # What: --exact: what dir $2 had else goes to this dir
+    # Why: a left -wal file breaks a database put back
+    # From: Issue #1683 | PR #2044
+    if [[ "$1" = --exact ]]; then
+        exact=(--delete --backup --backup-dir="$2")
+        shift 2
     fi
     # What: --content copies one file, through any link
     # Why: a kept copy must hold the content, not a link
@@ -7075,13 +7082,16 @@ copy_with_attributes() {
         copy=(cp -p -- "$1" "$2")
     elif [[ -d "$1" ]]; then
         make_dir "$2"
-        copy=(rsync -aH --numeric-ids "$1/" "$2/")
+        copy=(rsync -aH --numeric-ids "${exact[@]}" "$1/" "$2/")
     else
         parent=$(dirname "$2") || exit $?
         make_dir "${parent}"
         copy=(rsync -aH --numeric-ids "$1" "$2")
     fi
-    "${copy[@]}" || die "Failed to copy $1 to $2 (exit $?).${3:+ $3}"
+    # What: only root enters a dir that --exact fills
+    # Why: it can hold the CA key and databases
+    # From: Issue #1683 | PR #2044
+    ( (( ${#exact[@]} == 0 )) || umask 077; "${copy[@]}" ) || die "Failed to copy $1 to $2 (exit $?).${3:+ $3}"
     # What: --checked: rsync compares both sides by checksum
     # Why: exit 0 does not tell what the disk holds
     # From: Issue #1683 | PR #2044
@@ -7724,6 +7734,10 @@ cmd_restore() (
             fi
         fi
     fi
+    restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
+    cache_name=$(prod_state_subdir CACHE_DIR) || exit $?
+    legacy_cache=$(legacy_state_path "${cache_name}") || exit $?
     while IFS= read -r path; do
         rel="${path#/}"
         if [[ "${path}" = "${archived_install}" || "${path}" = "${archived_install}"/* ]]; then
@@ -7734,17 +7748,24 @@ cmd_restore() (
         if [[ -n "${archived_repo_root}" && -n "${new_repo_root}" && "${path}" = "${archived_repo_root}"/* ]]; then
             target="${new_repo_root}${path#"${archived_repo_root}"}"
         fi
-        copy_with_attributes "${root}/${rel}" "${target}"
+        # What: a state dir becomes the one of the backup
+        # Why: cached files stay valid; git owns the code
+        # From: Issue #1683 | PR #2044
+        if [[ ! -d "${root}/${rel}" || ! -d "${target}" ]] \
+            || [[ -n "${archived_repo_root}" && "${path}" = "${archived_repo_root}"/* ]] \
+            || path_is_inside "${cache_dir}" "${target}" || path_is_inside "${legacy_cache}" "${target}"; then
+            copy_with_attributes "${root}/${rel}" "${target}"
+            continue
+        fi
+        kept=$(kept_copy_name "${target}" restore) || exit $?
+        copy_with_attributes --exact "${kept}" "${root}/${rel}" "${target}"
+        [[ ! -d "${kept}" ]] || print_ok "Files of ${target} that differ from the backup, or are not in it, are now in ${kept}."
     done < "${backup_dir}/manifest.txt" || exit $?
     restore_compose_volumes "${install_dir}" "${backup_dir}/${VOLUME_ARCHIVE_DIR}" "${archived_project}"
     # What: creates the cache dir when the host has none
     # Why: a config backup leaves it out; a mount needs it
     # From: Issue #1683 | PR #2044
-    if install_dir_is prod "${install_dir}"; then
-        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-        cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
-        make_dir "${cache_dir}"
-    fi
+    ! install_dir_is prod "${install_dir}" || make_dir "${cache_dir}"
     print_ok "Files restored from ${archive}"
 
     # What: runs migration and config check in a subshell
