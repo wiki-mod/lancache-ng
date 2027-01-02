@@ -139,10 +139,10 @@ WORK_PATHS=()
 # Why: exit_frame names the place of every other exit
 # From: Issue #1683 | PR #2044
 readonly -a EXIT_REPORTED_BY=(die exit_on_signal die_with_recovery_help die_convergence_kept_paused)
-# What: compose label on containers and volumes of a project
-# Why: every docker filter must find the same project
+# What: compose labels: the project, and the key of a volume
+# Why: filters and restored volumes must use the same ones
 # From: Issue #1683 | PR #2044
-readonly COMPOSE_PROJECT_LABEL=com.docker.compose.project
+readonly COMPOSE_PROJECT_LABEL=com.docker.compose.project COMPOSE_VOLUME_LABEL=com.docker.compose.volume
 # What: names stack_compose removes from compose's env
 # Why: compose takes them from the env files, not the shell
 # From: Issue #1683 | PR #2020
@@ -7026,7 +7026,7 @@ compose_project_volumes() {
     # What: optional key $2 picks one volume by its label
     # Why: an old volume can outlive its key in compose
     # From: Issue #1683 | PR #1858
-    [[ -z "${2:-}" ]] || filters+=(--filter "label=com.docker.compose.volume=$2")
+    [[ -z "${2:-}" ]] || filters+=(--filter "label=${COMPOSE_VOLUME_LABEL}=$2")
     docker volume ls "${filters[@]}" --format '{{.Name}}' \
         || die "Failed to list the volumes of compose project $1 (exit $?)."
 }
@@ -7140,7 +7140,8 @@ volume_archives() {
 # Why: skipping would restore an incomplete stack
 # From: Issue #1683 | PR #1858
 restore_compose_volumes() {
-    local install_dir="$1" volume_root="$2" volume archive archives dir
+    local install_dir="$1" volume_root="$2" project="$3" volume archive archives dir
+    local -a labels
     if [[ ! -d "${volume_root}" ]]; then
         print_skip "Restoring Docker volumes: the backup holds no ${VOLUME_ARCHIVE_DIR} directory"
         return 0
@@ -7153,7 +7154,12 @@ restore_compose_volumes() {
         volume="$(basename "${archive}" .tar)" || exit $?
         [[ -n "${volume}" ]] || continue
         print_ok "Restoring Docker volume: ${volume}"
-        docker volume create "${volume}" \
+        # What: a new volume gets the labels of compose
+        # Why: compose and setup.sh find volumes by them
+        # From: Issue #1683 | PR #2044
+        labels=(--label "${COMPOSE_PROJECT_LABEL}=${project}")
+        [[ "${volume}" != "${project}"_* ]] || labels+=(--label "${COMPOSE_VOLUME_LABEL}=${volume#"${project}"_}")
+        docker volume create "${labels[@]}" "${volume}" \
             || die "Failed to create Docker volume ${volume} (exit $?)."
         dir=$(volume_dir "${volume}") || exit $?
         find "${dir}" -mindepth 1 -delete \
@@ -7724,7 +7730,7 @@ cmd_restore() (
         fi
         copy_with_attributes "${root}/${rel}" "${target}"
     done < "${backup_dir}/manifest.txt" || exit $?
-    restore_compose_volumes "${install_dir}" "${backup_dir}/${VOLUME_ARCHIVE_DIR}"
+    restore_compose_volumes "${install_dir}" "${backup_dir}/${VOLUME_ARCHIVE_DIR}" "${archived_project}"
     # What: creates the cache dir when the host has none
     # Why: a config backup leaves it out; a mount needs it
     # From: Issue #1683 | PR #2044
