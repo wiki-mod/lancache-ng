@@ -3325,7 +3325,7 @@ env_key_or_old_name() {
                 || print_warn "${env_file}${OVERRIDE_SUFFIX} sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
             continue
         fi
-        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}" || return $?
+        env_key_fill "${pair%%:*}" "${env_file}" empty "" "${pair#*:}" || return $?
         [[ "${mode}" = add ]] || env_keys_write "${env_file}" "${pair#*:}" || return $?
     done
 }
