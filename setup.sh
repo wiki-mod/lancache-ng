@@ -8463,6 +8463,7 @@ wait_for_stack_health() {
 # From: Issue #1683 | PR #1858
 _stack_health_round() {
     local all_healthy=1 state baseline
+    local -a judged=()
     regressed_services=()
     pre_existing_unhealthy_services=()
     failed_services=()
@@ -8471,7 +8472,7 @@ _stack_health_round() {
         # Why: the next round asks Docker again
         # From: Issue #1683 | PR #2044
         state=$(service_container_state "${svc}") || state=starting
-        [[ "${state}" != healthy ]] || continue
+        [[ "${state}" != healthy ]] || { judged+=("${svc}"); continue; }
         baseline="${_UPDATE_HEALTH_BASELINE[${svc}]-1}"
         if [[ "${baseline}" = "1" ]]; then
             all_healthy=0
@@ -8481,7 +8482,10 @@ _stack_health_round() {
             pre_existing_unhealthy_services+=("${svc}")
         fi
     done
-    if [[ "${all_healthy}" = "1" ]] && verify_stack_functional_health "${services[@]}"; then
+    # What: the probe asks only services that are healthy
+    # Why: one that was broken before would fail it again
+    # From: Issue #1683 | PR #2044
+    if [[ "${all_healthy}" = "1" ]] && { (( ${#judged[@]} == 0 )) || verify_stack_functional_health "${judged[@]}"; }; then
         if (( ${#pre_existing_unhealthy_services[@]} > 0 )); then
             print_warn "Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): ${pre_existing_unhealthy_services[*]}"
         fi
