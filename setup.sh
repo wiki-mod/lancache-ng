@@ -196,6 +196,10 @@ readonly -a CODE_TOOLS=(git arping)
 REQUIREMENTS_TEXT="${STACK_TOOLS[*]} ${CODE_TOOLS[*]},
 the programs for secrets and archives, and Docker with
 the Compose v2 and Buildx plugins"
+# What: name start of the image keys in compose and .env
+# Why: the pins are read from both by the same name
+# From: Issue #1683 | PR #2044
+readonly IMAGE_REF_PREFIX=LANCACHE_IMAGE_REF_
 # What: what stands before the commit in an image tag
 # Why: the tag is built, cut and told apart by one word
 # From: Issue #1683 | PR #2044
@@ -5856,10 +5860,10 @@ lancache_channel_code_ref() {
 lancache_image_ref_vars() {
     local vars text
     text=$(lancache_repo_file_text "${PROD_COMPOSE_REL}") || exit $?
-    vars=$(sed -nE 's/^ *image: \$\{(LANCACHE_IMAGE_REF_([A-Z_]+)):\?.*$/\1 \2/p' <<< "${text}" \
+    vars=$(sed -nE "s/^ *image: \\$\\{(${IMAGE_REF_PREFIX}([A-Z_]+)):\\?.*\$/\\1 \\2/p" <<< "${text}" \
         | awk '{ print $1, tolower($2) }' | sort -u) \
         || die "Failed to read the first-party image refs from ${PROD_COMPOSE}."
-    [[ -n "${vars}" ]] || die "${PROD_COMPOSE} declares no LANCACHE_IMAGE_REF_* image; cannot pin a channel."
+    [[ -n "${vars}" ]] || die "${PROD_COMPOSE} declares no ${IMAGE_REF_PREFIX}* image; cannot pin a channel."
     printf '%s\n' "${vars}"
 }
 
@@ -6306,7 +6310,7 @@ lancache_image_refs_in_env() {
     local row
     env_file_lines "$1" must
     for row in "${_ENV_P_ROW[@]}"; do
-        [[ "${row}" != LANCACHE_IMAGE_REF_* ]] || printf '%s\n' "${row}"
+        [[ "${row}" != "${IMAGE_REF_PREFIX}"* ]] || printf '%s\n' "${row}"
     done
 }
 
