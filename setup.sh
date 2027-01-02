@@ -7720,6 +7720,47 @@ cmd_restore() (
     stop_stack_noting_state "${install_dir}" "${archived_project}"
 
     print_step "Restoring backup"
+    # What: cache dirs of the backup, also those of v0.3
+    # Why: paths as in the manifest, not the unpacked ones
+    # From: Issue #1683 | PR #2044
+    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${archived_env}") || exit $?
+    cache_name=$(prod_state_subdir CACHE_DIR) || exit $?
+    legacy_cache=$(legacy_state_path "${cache_name}") || exit $?
+    caches=("${cache_dir#"${root}"}" "${legacy_cache}")
+    for key in CACHE_DIR_STANDARD CACHE_DIR_SSL; do
+        value=$(get_env_var "${key}" "${archived_env}") || exit $?
+        [[ -z "${value}" ]] || caches+=("${value}")
+    done
+    # What: dirs first, then the files of the stack dir
+    # Why: the other order writes over what must be kept
+    # From: Issue #1683 | PR #2044
+    while IFS= read -r path; do
+        rel="${path#/}"
+        [[ -e "${root}/${rel}" && "${path}" != "${archived_install}" ]] || continue
+        target="/${rel}"
+        in_repo=0
+        if [[ "${path}" = "${archived_install}"/* ]]; then
+            [[ -d "${root}/${rel}" ]] || continue
+            target="${install_dir}${path#"${archived_install}"}"
+        elif [[ -n "${archived_repo_root}" && "${path}" = "${archived_repo_root}"/* ]]; then
+            in_repo=1
+            target="${new_repo_root}${path#"${archived_repo_root}"}"
+        fi
+        holds_cache=0
+        for dir in "${caches[@]}"; do
+            ! path_is_inside "${dir}" "${path}" && ! path_is_inside "${path}" "${dir}" || holds_cache=1
+        done
+        # What: a state dir becomes the one of the backup
+        # Why: cached files stay valid; git owns the code
+        # From: Issue #1683 | PR #2044
+        if [[ ! -d "${root}/${rel}" || ! -d "${target}" || "${in_repo}${holds_cache}" != 00 ]]; then
+            copy_with_attributes "${root}/${rel}" "${target}"
+            continue
+        fi
+        kept=$(kept_copy_name "${target}" restore) || exit $?
+        copy_with_attributes --exact "${kept}" "${root}/${rel}" "${target}"
+        [[ ! -d "${kept}" ]] || print_ok "Files of ${target} that differ from the backup, or are not in it, are now in ${kept}."
+    done < "${backup_dir}/manifest.txt" || exit $?
     if [[ -d "${root}/${rel_install}" ]]; then
         copy_with_attributes "${root}/${rel_install}" "${install_dir}"
         # What: moves stale operator files aside first
@@ -7750,38 +7791,15 @@ cmd_restore() (
             fi
         fi
     fi
-    restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
-    cache_name=$(prod_state_subdir CACHE_DIR) || exit $?
-    legacy_cache=$(legacy_state_path "${cache_name}") || exit $?
-    while IFS= read -r path; do
-        rel="${path#/}"
-        if [[ "${path}" = "${archived_install}" || "${path}" = "${archived_install}"/* ]]; then
-            continue
-        fi
-        [[ -e "${root}/${rel}" ]] || continue
-        target="/${rel}"
-        if [[ -n "${archived_repo_root}" && -n "${new_repo_root}" && "${path}" = "${archived_repo_root}"/* ]]; then
-            target="${new_repo_root}${path#"${archived_repo_root}"}"
-        fi
-        # What: a state dir becomes the one of the backup
-        # Why: cached files stay valid; git owns the code
-        # From: Issue #1683 | PR #2044
-        if [[ ! -d "${root}/${rel}" || ! -d "${target}" ]] \
-            || [[ -n "${archived_repo_root}" && "${path}" = "${archived_repo_root}"/* ]] \
-            || path_is_inside "${cache_dir}" "${target}" || path_is_inside "${legacy_cache}" "${target}"; then
-            copy_with_attributes "${root}/${rel}" "${target}"
-            continue
-        fi
-        kept=$(kept_copy_name "${target}" restore) || exit $?
-        copy_with_attributes --exact "${kept}" "${root}/${rel}" "${target}"
-        [[ ! -d "${kept}" ]] || print_ok "Files of ${target} that differ from the backup, or are not in it, are now in ${kept}."
-    done < "${backup_dir}/manifest.txt" || exit $?
     restore_compose_volumes "${install_dir}" "${backup_dir}/${VOLUME_ARCHIVE_DIR}" "${archived_project}"
     # What: creates the cache dir when the host has none
     # Why: a config backup leaves it out; a mount needs it
     # From: Issue #1683 | PR #2044
-    ! install_dir_is prod "${install_dir}" || make_dir "${cache_dir}"
+    if install_dir_is prod "${install_dir}"; then
+        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+        cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
+        make_dir "${cache_dir}"
+    fi
     print_ok "Files restored from ${archive}"
 
     # What: runs migration and config check in a subshell
