@@ -7367,7 +7367,7 @@ restore_cleanup() {
     if [[ "${stack_stopped}" = "1" ]]; then
         if [[ "${complete}" = 1 ]]; then
             if ! restart_noted_stack "${install_dir}" 1; then
-                print_error "Files restored, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
+                print_error "Files restored, but the stack did not start again or is not healthy; see: ${SETUP_SH} debug ${install_dir}"
                 status=1
             fi
         else
@@ -8624,7 +8624,7 @@ rollback_stack_update() {
         local STACK_SETUP_SH="${code}/setup.sh" command
         if ! ( compose_stack_start "${install_dir}" 1 ); then
             command=$(stack_start_command "${install_dir}" "${code}/setup.sh") || return 1
-            print_error "Rollback restored the files, but the stack is not healthy; start it with: ${command}"
+            print_error "Rollback restored the files, but the stack did not start again or is not healthy; start it with: ${command}"
             return 1
         fi
         [[ "${from_v03}" = 0 ]] || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
@@ -11920,7 +11920,7 @@ cmd_secondary() {
         stuck="${failed} going back to ${old_one} failed too."
         failed+=" ${old_one} is back."
     else
-        failed="Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate"
+        failed="Secondary DNS '${name}' did not start completely or is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate"
     fi
     apply_settings_change "${install_dir}" "${way_back[@]}"
     turn_current_when_ready
@@ -12867,7 +12867,7 @@ cmd_install() {
         ui_url="(see the ui ports in ${INSTALL_DIR}/docker-compose.yml)"
     fi
     if [[ "${install_healthy}" = 0 ]]; then
-        print_result_banner '0;33' "LanCache-NG started, but not all containers are healthy"
+        print_result_banner '0;33' "LanCache-NG did not start completely or is not healthy"
     else
         print_result_banner '0;32' "LanCache-NG is running!"
     fi
@@ -12889,7 +12889,7 @@ cmd_install() {
     # Why: a caller must not take it for a finished install
     # From: Issue #1683 | PR #2017
     [[ "${install_healthy}" = 1 ]] \
-        || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
+        || die_with_recovery_help "The stack did not start completely or is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
 }
 
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
