@@ -189,7 +189,11 @@ UNPUSHED_COMMIT=""
 # Why: start step, result line and help share one list
 # From: Issue #1683 | PR #2017
 readonly -a STACK_TOOLS=(curl jq dig ip ss flock tar rsync realpath grep)
-REQUIREMENTS_TEXT="${STACK_TOOLS[*]} git arping,
+# What: programs to fetch code and to test a new address
+# Why: a must for some commands, a wish for the others
+# From: Issue #1683 | PR #2044
+readonly -a CODE_TOOLS=(git arping)
+REQUIREMENTS_TEXT="${STACK_TOOLS[*]} ${CODE_TOOLS[*]},
 the programs for secrets and archives, and Docker with
 the Compose v2 and Buildx plugins"
 # What: what stands before the commit in an image tag
@@ -858,7 +862,7 @@ run_command() {
         cmd_dir=$(resolve_stack_dir "${ARGS[0]:-}") || exit $?
         roll_back_if_stopped "${cmd_dir}" rollback_stack_update "${cmd_dir}"
     fi
-    ! list_has tools "${cmd_needs[@]}" || install_stack_tools
+    ! list_has tools "${cmd_needs[@]}" || install_stack_tools "${cmd_needs[@]}"
     "${cmd_run}" "${ARGS[@]}" || cmd_rc=$?
     exit "${cmd_rc}"
 }
@@ -2757,14 +2761,11 @@ install_stack_tools() {
     while read -r _ tool _; do
         command_available "${tool}" || wanted+=("${tool}")
     done <<< "${compressors}"
-    # What: programs that only some commands use are wanted
+    # What: $@: needs of the command; the rest is a wish
     # Why: a restore without network must not stop for them
     # From: Issue #1683 | PR #2044
-    case "${setup_command}" in
-        secondary) needed+=(git arping) ;;
-        install | install-requirements | update | auto-update) needed+=(git arping) wanted+=(argon2) ;;
-        *) wanted+=(git arping) ;;
-    esac
+    if list_has code "$@"; then needed+=("${CODE_TOOLS[@]}"); else wanted+=("${CODE_TOOLS[@]}"); fi
+    ! list_has password "$@" || wanted+=(argon2)
     ( install_missing_tools "${needed[@]}" "${wanted[@]}" ) && return 0
     # What: again, the wanted ones one by one
     # Why: one unknown package makes apt and dnf refuse all
@@ -12928,17 +12929,17 @@ case "${setup_command}" in
         ensure_default_install_dir
         print_usage || exit $?
         ;;
-    install) run_command "root tools" "" "" 1 cmd_install "${@:2}" ;;
+    install) run_command "root tools code password" "" "" 1 cmd_install "${@:2}" ;;
     install-requirements | install-requirements-primary | install-requirements-secondary)
         setup_command=install-requirements
-        run_command "root tools" "" "" 0 cmd_install_requirements "${@:2}"
+        run_command "root tools code password" "" "" 0 cmd_install_requirements "${@:2}"
         ;;
     list-prompts) run_command "" "" "" 1 cmd_list_prompts "${@:2}" ;;
-    update) run_command "root tools" "" "" 1 cmd_update "${@:2}" ;;
-    auto-update) run_command "root tools" "" "" 1 cmd_auto_update "${@:2}" ;;
+    update) run_command "root tools code password" "" "" 1 cmd_update "${@:2}" ;;
+    auto-update) run_command "root tools code password" "" "" 1 cmd_auto_update "${@:2}" ;;
     secondary | --secondary)
         setup_command=secondary
-        run_command "root tools" "--rotate" "--primary --token --name --listen-ip --listen-ip-https" 0 cmd_secondary "${@:2}"
+        run_command "root tools code" "--rotate" "--primary --token --name --listen-ip --listen-ip-https" 0 cmd_secondary "${@:2}"
         ;;
     update-ip | reconfigure | --reconfigure)
         setup_command=update-ip
