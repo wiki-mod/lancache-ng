@@ -7303,13 +7303,13 @@ archive_compressor() {
     [[ "${mode}" != best ]] || die "No compressor of runtime.archive_compressors is installed."
 }
 
-# What: archive path $1 with the best compressor's ending
-# Why: the ending names the compressor that packs it
+# What: archive of dir $1, name $2, time $3, packer $4
+# Why: a rollback finds the archive by the same form
 # From: Issue #1683 | PR #2044
 archive_path() {
-    local ext
-    ext=$(archive_compressor best) || exit $?
-    printf '%s.tar.%s\n' "$1" "${ext}"
+    local ext="${4:-}"
+    [[ -n "${ext}" ]] || ext=$(archive_compressor best) || exit $?
+    printf '%s/%s-%s.tar.%s\n' "$1" "$2" "$3" "${ext}"
 }
 
 # What: tars one entry through the compressor of <ext>
@@ -7432,7 +7432,7 @@ cmd_backup() (
     # What: backup packs with the best present compressor
     # Why: zstd -T0 uses all cores; gzip uses only one
     # From: Issue #1683 | PR #1997
-    archive=$(archive_path "${backup_root}/${BACKUP_NAME}-${mode}-${stamp}") || exit $?
+    archive=$(archive_path "${backup_root}" "${BACKUP_NAME}-${mode}" "${stamp}") || exit $?
     make_dir "${backup_root}"
     umask 077 || exit $?
     on_exit backup_cleanup
@@ -8551,14 +8551,15 @@ wait_for_whole_stack() {
 rollback_stack_update() {
     local install_dir="$1"
     local backup_root="${BACKUP_ROOT}"
-    local latest_backup="" backups sorted_backups code="${SCRIPT_DIR}" f from_v03=0 old_dir=""
+    local latest_backup="" backups sorted_backups pattern code="${SCRIPT_DIR}" f from_v03=0 old_dir=""
     local -a pins=()
 
     if [[ -d "${backup_root}" ]]; then
+        pattern=$(archive_path "${backup_root}" "${BACKUP_NAME}-config" '*' '*') || exit $?
         # What: skips .partial files of older setup.sh
         # Why: an unfinished archive cannot be restored
         # From: Issue #1683 | PR #2017
-        if ! backups=$(find "${backup_root}" -maxdepth 1 -name "${BACKUP_NAME}-config-*.tar.*" ! -name '*.partial' -print); then
+        if ! backups=$(find "${backup_root}" -maxdepth 1 -name "${pattern##*/}" ! -name '*.partial' -print); then
             print_error "Failed to list the backups under ${backup_root}; cannot roll back automatically."
             return 1
         fi
@@ -10717,7 +10718,7 @@ Review the contents before attaching this archive to a GitHub issue --
 automatic upload is intentionally not part of this tool.
 EOF
 
-    archive=$(archive_path "${dest_root}/lancache-ng-issue-logs-${stamp}") || exit $?
+    archive=$(archive_path "${dest_root}" lancache-ng-issue-logs "${stamp}") || exit $?
     write_compressed_tar "${archive}" "${dest_root}" "${dest##*/}" || exit $?
 
     print_ok "Diagnostic bundle written: ${archive}"
