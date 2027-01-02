@@ -269,6 +269,11 @@ BOLD="" RESET=""
 # From: Issue #1683 | PR #2017
 REPLY=""
 
+# What: why terminal_available found no terminal
+# Why: the message about it must name the cause
+# From: Issue #1683 | PR #2044
+TERMINAL_PROBLEM=""
+
 # What: list-prompts makes ask()/confirm() record prompts
 # Why: one shared recorder keeps the prompt walk in sync
 # From: Issue #1683 | PR #1858
@@ -514,7 +519,7 @@ wizard_introspect_record_prompt() {
 # Why: curl ... | bash: stdin is the script, not the user
 # From: Issue #1683 | PR #2017
 terminal_available() {
-    { : < /dev/tty; } 2>/dev/null
+    TERMINAL_PROBLEM=$( { : < /dev/tty; } 2>&1 )
 }
 
 # What: no terminal for question $1 stops with an error
@@ -522,7 +527,7 @@ terminal_available() {
 # From: Issue #1683 | PR #1858
 require_terminal() {
     terminal_available \
-        || die "setup.sh needs a terminal to ask '$1'; run it in an interactive shell (for SSH: ssh -t)."
+        || die "setup.sh needs a terminal to ask '$1'; run it in an interactive shell (for SSH: ssh -t). ${TERMINAL_PROBLEM}"
 }
 
 # What: ask() reads from /dev/tty, not stdin
@@ -1560,7 +1565,7 @@ lan_ip_state_into() {
             [[ "${BASH_REMATCH[1]}" != 0 ]] || _ls_ref=free
         fi
     fi
-    [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
+    [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out}"
 }
 
 # What: offers ip addr add for each IP this host lacks
@@ -2613,14 +2618,16 @@ poll_until() {
     done
 }
 
-# What: one docker info try; the text goes to the caller
+# What: asks Docker for its version; info: answer or cause
 # Why: poll_until takes its check as a command
 # From: Issue #1683 | PR #2017
 _docker_info_round() {
-    info=$(docker info 2>&1)
+    info=$(docker version --format '{{.Server.Version}}' 2>&1) && return 0
+    trim_blanks info
+    return 1
 }
 
-# What: waits until docker info answers, up to the SOT time
+# What: waits until Docker answers, up to the SOT time
 # Why: rc-service returns before dockerd listens
 # From: Issue #1683 | PR #2017
 wait_for_docker_daemon() {
@@ -2628,7 +2635,7 @@ wait_for_docker_daemon() {
     wait=$(prod_env_default SETUP_DOCKER_WAIT_SECONDS) || exit $?
     poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
     poll_until "${wait}" "${poll}" _docker_info_round \
-        || die "${why} (no answer within ${wait} s): ${info##*$'\n'}"
+        || die "${why} (no answer within ${wait} s): ${info}"
 }
 
 # What: Docker's userland-proxy set as the SOT says
@@ -2659,7 +2666,7 @@ ensure_docker_userland_proxy() {
     # Why: install, secondary, update run unattended too
     # From: Issue #1683 | PR #2017
     if ! terminal_available; then
-        print_warn "No terminal: Docker unchanged. Run this setup.sh command again in a terminal to apply it."
+        print_warn "No terminal: Docker unchanged. Run this setup.sh command again in a terminal to apply it. ${TERMINAL_PROBLEM}"
         return 0
     fi
     confirm "Change it and restart Docker now?" "Y" || {
@@ -2713,20 +2720,20 @@ ensure_stack_requirements_installed() {
     fi
 
     if ! _docker_info_round; then
-        print_warn "Docker daemon not reachable (${info##*$'\n'}) — starting now..."
+        print_warn "Docker daemon not reachable (${info}) — starting now..."
         host_unit_action "${DOCKER_UNIT}" on
         wait_for_docker_daemon "Docker daemon is still not reachable after starting it"
     fi
 
     if ! out=$(compose_v2_version); then
-        print_warn "Docker Compose plugin not usable (${out##*$'\n'}) — installing..."
+        print_warn "Docker Compose plugin not usable (${out}) — installing..."
         install_docker_parts compose
     fi
     # What: Buildx is checked also when Docker was there
     # Why: every image lookup needs it; fail here, not later
     # From: Issue #1683 | PR #2044
     if ! out=$(docker_buildx_version); then
-        print_warn "Docker Buildx not usable (${out##*$'\n'}) — installing..."
+        print_warn "Docker Buildx not usable (${out}) — installing..."
         install_docker_parts buildx
     fi
     ensure_docker_userland_proxy
@@ -2822,11 +2829,14 @@ _env_compose_value() {
     local key="${_ENV_P_KEY[$1]}" before=$((_ENV_P_LINE[$1] - 1)) prior="${2:-}" dir cfg
     local -a run=(env "${STACK_COMPOSE_UNSET_NAMES[@]/#/-u}")
     [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || run=(env -i PATH="${PATH}" HOME="${HOME:-/root}")
+    _ENV_P_ERROR=""
     work_path dir -d
     cat -- "${prior:-/dev/null}" > "${dir}/a" || return 1
     printf '%s\n' "${_ENV_P_TEXT[@]:0:before}" "${_ENV_P_ROW[$1]}" > "${dir}/b" || return 1
     cfg=$(printf 'services: {x: {image: x, env_file: ["%s/a", "%s/b"]}}\n' "${dir}" "${dir}" \
-        | "${run[@]}" docker compose --env-file /dev/null -p x -f - config --format json 2> "${dir}/err") || return 1
+        | "${run[@]}" docker compose --env-file /dev/null -p x -f - config --format json 2> "${dir}/err") \
+        || { _ENV_P_ERROR=$(<"${dir}/err"); return 1; }
+    cat -- "${dir}/err" >&2 || return 1
     _ENV_P_VALUE=$(json_value ".services.x.environment[\$k]" "${cfg}" --arg k "${key}") || return 1
     _ENV_P_VALUE="${_ENV_P_VALUE//\$\$/\$}"
 }
@@ -2871,7 +2881,7 @@ _env_line_value() {
     [[ "${quote}" == [\"\'] ]] || quote=""
     if [[ ( "${raw}" == *'$'* && "${quote}" != "'" ) || ( "${raw}" == *"\\"* && -n "${quote}" ) ]]; then
         _env_compose_value "$1" "${2:-}" && return 0
-        _ENV_P_ERROR="line ${_ENV_P_LINE[$1]}: docker compose cannot read the value of ${_ENV_P_KEY[$1]}"
+        _ENV_P_ERROR="line ${_ENV_P_LINE[$1]}: docker compose cannot read the value of ${_ENV_P_KEY[$1]}${_ENV_P_ERROR:+: ${_ENV_P_ERROR}}"
         return 1
     fi
     if [[ -n "${quote}" ]]; then
@@ -5261,6 +5271,7 @@ host_unit_action() {
     ) || rc=$?
     [[ "${rc}" -ne 124 ]] || die "Could not ${action} ${name} within ${limit} s: ${out}"
     [[ "${rc}" -eq 0 ]] || die "Failed to ${action} ${name} (exit ${rc}): ${out}"
+    [[ -z "${out}" ]] || printf '%s\n' "${out}" >&2
 }
 
 # What: a unit's name on this host's init system
@@ -5923,9 +5934,15 @@ lancache_promote_lock_held() {
 # Why: ghcr.io at times denies an image that is there
 # From: Issue #1683 | PR #2044
 imagetools_inspect() {
-    local limit="$1" inspect_text="" inspect_rc=0
+    local limit="$1" inspect_text="" inspect_rc=0 first=""
     shift
-    if poll_until "${limit}" 2 _imagetools_round "$@"; then inspect_rc=0; fi
+    if poll_until "${limit}" 2 _imagetools_round "$@"; then
+        inspect_rc=0
+        # What: names a try that failed before the good one
+        # Why: a repeat must not hide the fault (AG-INT-002)
+        # From: Issue #1683 | PR #2044
+        [[ -z "${first}" ]] || print_warn "The registry answered for $1 only on a later try; the first answer was: ${first}" >&2
+    fi
     printf '%s\n' "${inspect_text}"
     return "${inspect_rc}"
 }
@@ -5934,7 +5951,7 @@ imagetools_inspect() {
 # Why: poll_until takes its check as a command
 # From: Issue #1683 | PR #2044
 _imagetools_round() {
-    inspect_text=$(docker buildx imagetools inspect "$@" 2>&1) || { inspect_rc=$?; return 1; }
+    inspect_text=$(docker buildx imagetools inspect "$@" 2>&1) || { inspect_rc=$? first="${first:-${inspect_text}}"; return 1; }
 }
 
 # What: digest of image $2 into $1; rc 1 not found, 2 fault
@@ -6132,16 +6149,18 @@ pin_channel_stack() {
 # Why: code older than its images would not fit them
 # From: Issue #1683 | PR #2017
 channel_images_commit() {
-    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
+    local repo="$1" code="$2" name="$3" newest="" rows ref json text revs rev
     rows=$(channel_pin_rows) || exit $?
     while IFS= read -r ref; do
         ref="${ref#*=}"
         json=$(imagetools_inspect 6 "${ref}" --format '{{json .Image}}') \
             || die "Failed to read the labels of ${ref} (exit $?): ${json}"
-        # What: text before the JSON goes, such as a warning
+        # What: shows a text before the JSON, as a warning
         # Why: imagetools_inspect joins both outputs
         # From: Issue #1683 | PR #2044
-        json="${json#"${json%%\{*}"}"
+        text="${json%%\{*}"
+        json="${json#"${text}"}"
+        [[ -z "${json}" || -z "${text}" ]] || print_warn "${ref}: ${text}" >&2
         # What: only JSON output is searched for labels
         # Why: older Buildx prints text despite --format
         # From: Issue #1683 | PR #2020
@@ -11351,7 +11370,7 @@ dns_container_into() {
     local info="" name
     _dc_ref=""
     if ! command_available docker || ! _docker_info_round; then
-        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
+        print_skip "Container check: Docker does not answer yet${info:+ (${info})}; it runs again after the requirements"
         return 1
     fi
     name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
@@ -11486,7 +11505,7 @@ own_secondary_dir() {
         if ! _docker_info_round; then
             for dir in "${found[@]}"; do
                 [[ "${dir}" -ef "${found[0]}" ]] \
-                    || die "Secondary '${name}' has settings in ${found[0]} and ${dir}, and Docker does not say which one runs (${info##*$'\n'}). Start Docker, then rerun. Nothing was changed."
+                    || die "Secondary '${name}' has settings in ${found[0]} and ${dir}, and Docker does not say which one runs (${info}). Start Docker, then rerun. Nothing was changed."
             done
             printf '%s\n' "${found[0]}"
             return 0
