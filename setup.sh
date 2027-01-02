@@ -220,6 +220,10 @@ readonly FIXED_TAG_TEXT="${COMMIT_TAG_PREFIX}<40-hex commit SHA>, vX.Y.Z or vX.Y
 # Why: warning, menu and hint say the same (AG-REL-009)
 # From: Issue #1683 | PR #2044
 readonly PRESTABLE_TEXT="pre-stable: tested daily builds of the next version; they can still break, so not for production"
+# What: what a failed start with a health check means
+# Why: its exit code does not tell the two cases apart
+# From: Issue #1683 | PR #2044
+readonly START_FAILED_TEXT="did not start completely or is not healthy"
 # What: the characters no value of a .env may hold
 # Why: the check and its messages read this one set
 # From: Issue #1683 | PR #2017
@@ -7401,7 +7405,7 @@ backup_cleanup() {
     # Why: the stack ran before and does not run well now
     # From: Issue #1683 | PR #2044
     if [[ "${wait}" = 1 && "${start_rc}" != 0 ]]; then
-        print_error "The backup is complete, but the stack did not start again or is not healthy; see: ${SETUP_SH} debug ${install_dir}"
+        print_error "The backup is complete, but the stack ${START_FAILED_TEXT}; see: ${SETUP_SH} debug ${install_dir}"
         status=1
     fi
     rm -rf "${unpacked}" || print_error "Failed to remove the unfinished backup ${unpacked} (exit $?)."
@@ -7416,7 +7420,7 @@ restore_cleanup() {
     if [[ "${stack_stopped}" = "1" ]]; then
         if [[ "${complete}" = 1 ]]; then
             if ! restart_noted_stack "${install_dir}" 1; then
-                print_error "Files restored, but the stack did not start again or is not healthy; see: ${SETUP_SH} debug ${install_dir}"
+                print_error "Files restored, but the stack ${START_FAILED_TEXT}; see: ${SETUP_SH} debug ${install_dir}"
                 status=1
             fi
         else
@@ -8706,7 +8710,7 @@ rollback_stack_update() {
         local STACK_SETUP_SH="${code}/setup.sh" command
         if ! ( compose_stack_start "${install_dir}" 1 ); then
             command=$(stack_start_command "${install_dir}" "${code}/setup.sh") || return 1
-            print_error "Rollback restored the files, but the stack did not start again or is not healthy; start it with: ${command}"
+            print_error "Rollback restored the files, but the stack ${START_FAILED_TEXT}; start it with: ${command}"
             return 1
         fi
         [[ "${from_v03}" = 0 ]] || ! host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" \
@@ -11036,7 +11040,7 @@ rollback_env_keys() {
     # Why: up -d alone leaves the ui on the dropped values
     # From: Issue #1683 | PR #2044
     apply_stack_update_ordered "${install_dir}" \
-        || { print_error "The stack with the previous ${what} did not become healthy."; return 1; }
+        || { print_error "The stack with the previous ${what} ${START_FAILED_TEXT}."; return 1; }
     print_warn "Back to the previous ${what}"
 }
 
@@ -11983,7 +11987,7 @@ cmd_secondary() {
     # Why: the host must never stay without its DNS
     # From: Issue #1683 | PR #2044
     local dns_svc old_one="" stuck=""
-    local failed="The new secondary in ${install_dir} did not become healthy;"
+    local failed="The new secondary in ${install_dir} ${START_FAILED_TEXT};"
     local -a way_back=()
     set_health_context "${install_dir}" "${SETTINGS_FILE}"
     if [[ -n "${move_from}" ]]; then
@@ -12003,7 +12007,7 @@ cmd_secondary() {
         stuck="${failed} going back to ${old_one} failed too."
         failed+=" ${old_one} is back."
     else
-        failed="Secondary DNS '${name}' did not start completely or is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate"
+        failed="Secondary DNS '${name}' ${START_FAILED_TEXT}; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate"
     fi
     apply_settings_change "${install_dir}" "${way_back[@]}"
     turn_current_when_ready
@@ -12949,7 +12953,7 @@ cmd_install() {
         ui_url="(see the ui ports in ${INSTALL_DIR}/docker-compose.yml)"
     fi
     if [[ "${install_healthy}" = 0 ]]; then
-        print_result_banner '0;33' "LanCache-NG did not start completely or is not healthy"
+        print_result_banner '0;33' "LanCache-NG ${START_FAILED_TEXT}"
     else
         print_result_banner '0;32' "LanCache-NG is running!"
     fi
@@ -12971,7 +12975,7 @@ cmd_install() {
     # Why: a caller must not take it for a finished install
     # From: Issue #1683 | PR #2017
     [[ "${install_healthy}" = 1 ]] \
-        || die_with_recovery_help "The stack did not start completely or is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
+        || die_with_recovery_help "The stack ${START_FAILED_TEXT}; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
 }
 
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
